@@ -6,6 +6,14 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-23
+
+Stable cut of the 2.7.0 and 2.8.0 beta lines; see the entries below for detail. 2.7.0 was prepared but not published on its own.
+
+### Fixed
+
+- `installer/release.ps1` decides from the previous release's bundle version whether the notes ask for a re-import, instead of comparing it with `APP_VERSION`.
+
 ## [2.8.0-beta.2] - 2026-12-23
 
 ### Fixed

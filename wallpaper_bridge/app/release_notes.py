@@ -20,6 +20,59 @@ from __future__ import annotations
 # to a generic stub if a version isn't listed here yet.
 # ─────────────────────────────────────────────────────────────────────────────
 RELEASE_NOTES = {
+    "2.8.0": {
+        "title_en": "What's new in v2.8.0",
+        "title_de": "Was ist neu in v2.8.0",
+        "body_en": (
+            "**New Configurator and Builder.** Sections in a sidebar, "
+            "screens as tabs, status at a glance, and an Overview with a "
+            "settings search and all Quick Looks. The Content page shows "
+            "your layout on your real background.\n\n**Widgets that fit "
+            "together.** Same padding, corners, header and text sizes "
+            "everywhere, and the text grows with the tile: a big clock "
+            "shows a big time. If you had raised a widget's text size to "
+            "make up for tiny digits, set it back to 100 %.\n\n**Much less "
+            "load.** Unchanged glow frames are not redrawn, changes too "
+            "small to see are bundled, and an open Configurator no longer "
+            "slows down the browser.\n\n**Also new:** autostart switch "
+            "under System, and a small pill at the top edge instead of "
+            "the big \"SignalRGB isn't sending\" card.\n\n**Fixed:**\n\n- RSS "
+            "feeds such as Hacker News load now.\n- Widgets coloured by "
+            "the glow stay readable when the glow is dark.\n- Low glass "
+            "quality no longer paints over themes and sticky notes, and "
+            "the Light theme is readable everywhere.\n- \"React to real "
+            "weather\" works.\n- \"Apply to all\" includes widgets, theme, "
+            "tile style, brightness, tile size and mouse effects.\n\n"
+            "**Please re-import the wallpaper bundles** to get the new "
+            "widgets."
+        ),
+        "body_de": (
+            "**Neuer Configurator und Builder.** Bereiche in einer "
+            "Seitenleiste, Bildschirme als Tabs, Status auf einen Blick "
+            "und eine \u00dcbersicht mit Einstellungssuche und allen Quick "
+            "Looks. Die Seite \u201eInhalte\u201c zeigt die Anordnung auf deinem "
+            "echten Hintergrund.\n\n**Widgets, die zusammenpassen.** "
+            "\u00dcberall gleiche Abst\u00e4nde, Ecken, Kopfzeilen und "
+            "Schriftgr\u00f6\u00dfen, und die Schrift w\u00e4chst mit der Kachel: Eine "
+            "gro\u00dfe Uhr zeigt eine gro\u00dfe Zeit. Wer die Textgr\u00f6\u00dfe eines "
+            "Widgets wegen zu kleiner Ziffern hochgestellt hatte, stellt "
+            "sie am besten zur\u00fcck auf 100 %.\n\n**Deutlich weniger Last.** "
+            "Unver\u00e4nderte Glow-Bilder werden nicht neu gezeichnet, "
+            "unsichtbar kleine \u00c4nderungen geb\u00fcndelt, und ein offener "
+            "Configurator bremst den Browser nicht mehr aus.\n\n**Au\u00dferdem "
+            "neu:** Autostart-Schalter unter System, und statt der gro\u00dfen "
+            "Karte \u201eSignalRGB sendet nichts\u201c eine kleine Leiste am oberen "
+            "Rand.\n\n**Behoben:**\n\n- RSS-Feeds wie Hacker News laden "
+            "jetzt.\n- Widgets in Glow-Farbe bleiben auch bei dunklem Glow "
+            "lesbar.\n- Niedrige Glas-Qualit\u00e4t \u00fcbermalt Themes und "
+            "Notizzettel nicht mehr, und das helle Theme ist \u00fcberall "
+            "lesbar.\n- \u201eAuf echtes Wetter reagieren\u201c funktioniert.\n- \u201eAuf "
+            "alle anwenden\u201c nimmt auch Widgets, Theme, Kachel-Stil, "
+            "Helligkeit, Kachelgr\u00f6\u00dfe und Maus-Effekte mit.\n\n**Bitte die "
+            "Wallpaper-Bundles neu importieren**, damit die neuen Widgets "
+            "erscheinen."
+        ),
+    },
     "2.8.0-beta.2": {
         "title_en": "What's new in v2.8.0-beta.2",
         "title_de": "Was ist neu in v2.8.0-beta.2",

@@ -187,12 +187,27 @@ $header = if ($isPrerelease) {
 # through a re-import and a WE re-apply for nothing, and it dilutes the
 # notice on the releases that genuinely need it.
 #
-# Compare against the release's base version so a beta of a
-# wallpaper-changing release still gets the notice: WALLPAPER_VERSION
-# is "2.4.4" while APP_VERSION is "2.4.4-beta.1".
-$baseVersion = ($version -split '-')[0]
+# Compare with the bundle version of the release users come from: the
+# last stable tag, or for a beta simply the last tag. (This used to
+# compare WALLPAPER_VERSION with APP_VERSION, which only works while the
+# two happen to share a number.)
+function Get-PreviousTag([string[]]$Tags, [string]$Current, [bool]$Prerelease) {
+    # $Tags newest first.
+    $Tags | Where-Object { $_ -ne $Current -and ($Prerelease -or $_ -notmatch '-(beta|rc|alpha)') } |
+        Select-Object -First 1
+}
+$prevTag = Get-PreviousTag @(& git -C $repoRoot tag --list "v*" --sort=-creatordate) $tag $isPrerelease
+$prevWallpaper = ""
+if ($prevTag) {
+    foreach ($f in 'wallpaper_bridge/app/version.py', 'wallpaper_bridge/bridge.py') {
+        $src = (& git -C $repoRoot show "${prevTag}:$f" 2>$null) -join "`n"
+        if ($src -match '(?m)^WALLPAPER_VERSION\s*=\s*"([^"]+)"') { $prevWallpaper = $Matches[1]; break }
+    }
+}
+$wallpaperChanged = $wallpaperVersion -ne $prevWallpaper
+Ok "Wallpaper $prevWallpaper ($prevTag) -> $wallpaperVersion"
 $footer = "`n`n---`n`n"
-if ($wallpaperVersion -eq $baseVersion) {
+if ($wallpaperChanged) {
     $footer += @"
 **Wallpaper Engine users:** this release changes the wallpaper page, which WE caches.
 Subscribed on the Steam Workshop? Steam delivers the update — restart Steam to force a
@@ -249,7 +264,7 @@ if ($isPrerelease) {
     Write-Host "  winget:  pwsh installer\winget-publish.ps1" -ForegroundColor DarkGray
     Write-Host "           (patch releases usually wait for the next minor — see winget-docs.md)" -ForegroundColor DarkGray
 }
-if ($wallpaperVersion -eq $baseVersion) {
+if ($wallpaperChanged) {
     Write-Host "  Workshop: WALLPAPER_VERSION changed — the WE item needs re-uploading." -ForegroundColor Yellow
     Write-Host "            The build restores the workshopid automatically; if you" -ForegroundColor Yellow
     Write-Host "            install again afterwards, run build.ps1 (or the restore" -ForegroundColor Yellow

@@ -53,25 +53,24 @@ Write-Host "`nrelease.ps1 — prerelease detection"
 Write-Host "`nrelease.ps1 — wallpaper-change notice targets the right releases"
 & {
     $src = Get-Content $release -Raw
-    Check "strips the prerelease suffix before comparing" ($src -match "baseVersion = \(\`$version -split '-'\)\[0\]")
-    Check "notice keys off WALLPAPER_VERSION vs base version" `
-          ($src -match '\$wallpaperVersion -eq \$baseVersion')
-    Check "does not treat every prerelease as a wallpaper change" `
-          ($src -notmatch '\$wallpaperVersion -eq \$version -or \$isPrerelease')
+    Check "compares with the previous release's bundle version" `
+          ($src -match '\$wallpaperChanged = \$wallpaperVersion -ne \$prevWallpaper')
+    Check "notice keys off that comparison" ($src -match 'if \(\$wallpaperChanged\)')
     Check "says so explicitly on bridge-only releases" ($src -match 'Bridge-only release')
 
-    # The comparison itself, exercised rather than grepped.
-    function Test-NeedsReimport($appVer, $wpVer) {
-        return (($appVer -split '-')[0]) -eq $wpVer
-    }
-    Check "2.4.3-beta.1 + wallpaper 2.4.2 -> no notice" `
-          (-not (Test-NeedsReimport "2.4.3-beta.1" "2.4.2"))
-    Check "2.4.2 + wallpaper 2.4.2 -> notice" `
-          (Test-NeedsReimport "2.4.2" "2.4.2")
-    Check "2.4.4-beta.1 + wallpaper 2.4.4 -> notice" `
-          (Test-NeedsReimport "2.4.4-beta.1" "2.4.4")
-    Check "2.5.0 + wallpaper 2.4.2 -> no notice" `
-          (-not (Test-NeedsReimport "2.5.0" "2.4.2"))
+    # The choice of release to compare with, run from the script itself.
+    $ast = [System.Management.Automation.Language.Parser]::ParseFile($release, [ref]$null, [ref]$null)
+    $fn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+                      $n.Name -eq "Get-PreviousTag" }, $true)
+    Check "Get-PreviousTag exists" ($null -ne $fn)
+    . ([scriptblock]::Create($fn.Extent.Text))
+    $tags = @("v2.7.0-beta.10", "v2.7.0-beta.9", "v2.6.0", "v2.5.0")
+    Check "a stable cut compares with the last stable" `
+          ((Get-PreviousTag $tags "v2.8.0" $false) -eq "v2.6.0")
+    Check "a beta compares with the last tag" `
+          ((Get-PreviousTag $tags "v2.8.0-beta.1" $true) -eq "v2.7.0-beta.10")
+    Check "never compares with itself" `
+          ((Get-PreviousTag (@("v2.8.0") + $tags) "v2.8.0" $false) -eq "v2.6.0")
 }
 
 Write-Host "`nrelease.ps1 — preflight refuses bad cuts"
