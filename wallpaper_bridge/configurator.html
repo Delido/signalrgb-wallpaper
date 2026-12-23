@@ -4128,7 +4128,7 @@
         <option value="rose-pine"   data-i18n="widgets.theme.rose">Rose Pine</option>
         <option value="cyberpunk"   data-i18n="widgets.theme.cyberpunk">Cyberpunk Neon ⚡</option>
       </select>
-      <div class="hint" data-i18n="widgets.theme.hint" style="margin-top: 6px;">
+      <div class="hint" data-i18n="widgets.theme.hint" data-i18n-html style="margin-top: 6px;">
         Repaints every widget at once with a coordinated colour
         palette + font stack. Independent of <em>Tile style</em> above
         — pick a shell variant for chrome and a theme for colours.
@@ -4615,7 +4615,7 @@
            opt-in) must supply this as `Authorization: Bearer <token>`. -->
       <details class="integration-block">
       <summary><h3 data-i18n="api.header">REST API token (beta)</h3></summary>
-      <div class="hint" data-i18n="api.hint">
+      <div class="hint" data-i18n="api.hint" data-i18n-html>
         Auto-generated per install. Loopback requests bypass auth so
         the Configurator + same-host integrations work without
         configuration. External clients send it as
@@ -4651,7 +4651,7 @@
            `plugin/<name>` widget type in the picker. -->
       <details class="integration-block">
       <summary><h3 data-i18n="plugins.header">3rd-party widget plugins (beta)</h3></summary>
-      <div class="hint" data-i18n="plugins.hint">
+      <div class="hint" data-i18n="plugins.hint" data-i18n-html>
         Drop a folder with a <code>manifest.json</code> under
         <code>%LOCALAPPDATA%\SignalRGBWallpaper\plugins\</code> and
         hit <em>Rescan</em>. Each plugin runs in a sandboxed iframe

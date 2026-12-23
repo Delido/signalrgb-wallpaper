@@ -903,7 +903,7 @@
     margin: 4px 0 10px;
   }
   .monitor-setup-row {
-    display: flex; align-items: center; gap: 8px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
     padding: 6px 8px;
     background: var(--panel-2);
     border: 1px solid var(--border);
@@ -929,6 +929,7 @@
   }
   .monitor-setup-row .ms-preview {
     flex: 0 0 auto;
+    margin-left: auto;
     display: inline-flex; gap: 2px;
     padding: 2px;
     background: var(--bg);
@@ -947,8 +948,11 @@
   }
   /* v1.2.8: read-only summary chip — replaces the inline editor since
      monitorSetup is bridge-owned and edited from the Configurator. */
+  /* Own line below: the sidebar is too narrow for label, resolution,
+     summary and preview side by side, and the preview stuck out. */
   .monitor-setup-row .ms-summary {
-    flex: 1 1 auto;
+    order: 1;
+    flex: 1 1 100%;
     font-size: 12px;
     color: var(--text);
     letter-spacing: 0.02em;

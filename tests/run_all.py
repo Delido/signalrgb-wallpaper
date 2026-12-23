@@ -13,8 +13,11 @@ also means a live SignalRGB plugin broadcasting on screen 0 can fail it
 for reasons that have nothing to do with the code. It stays opt-in.
 """
 
+import os
 import subprocess
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -62,26 +65,32 @@ LIVE_SUITES = [
 ]
 
 
-def run(label, cmd, cwd):
-    print(f"\n{'=' * 68}\n{label}\n{'=' * 68}", flush=True)
-    # Merge the child's stderr into stdout and relay it: the python
-    # suites deliberately report on stderr (bridge.py hijacks stdout on
-    # import), and without this the detail is invisible in CI logs.
+def execute(cmd, cwd):
+    """Run one suite. The child's stderr is merged into stdout: the python
+    suites deliberately report on stderr (bridge.py hijacks stdout on
+    import), and without this the detail is invisible in CI logs."""
+    t0 = time.monotonic()
     proc = subprocess.run(cmd, cwd=str(cwd),
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, encoding="utf-8", errors="replace")
+    return proc.returncode, proc.stdout or "", time.monotonic() - t0
+
+
+def report(label, result):
+    rc, out, secs = result
+    print(f"\n{'=' * 68}\n{label}  ({secs:.1f} s)\n{'=' * 68}", flush=True)
     # Windows consoles default to cp1252, which cannot encode the arrows
     # and box characters the suites print. Re-encode per line rather than
     # letting one unprintable character abort the whole run.
     enc = getattr(sys.stdout, "encoding", None) or "utf-8"
-    for line in (proc.stdout or "").splitlines():
+    for line in out.splitlines():
         if "module load failed" in line:
             continue  # optional integrations absent outside a full install
         try:
             print(line, flush=True)
         except UnicodeEncodeError:
             print(line.encode(enc, "replace").decode(enc, "replace"), flush=True)
-    return proc.returncode == 0
+    return rc == 0
 
 
 def have(exe, *args):
@@ -108,28 +117,33 @@ def pwsh_exe():
 def main():
     live = "--live" in sys.argv
     outcomes = []
-
-    for label, path in PY_SUITES:
-        outcomes.append((label, run(label, [sys.executable, str(path)], REPO)))
+    jobs = [(label, [sys.executable, str(path)]) for label, path in PY_SUITES]
 
     if have_node():
-        for label, path in JS_SUITES:
-            outcomes.append((label, run(label, ["node", str(path)], REPO)))
+        jobs += [(label, ["node", str(path)]) for label, path in JS_SUITES]
     else:
         print("\nnode not found — skipping JS suites")
         outcomes.append(("JS suites", None))
 
     ps = pwsh_exe()
     if ps:
-        for label, path in PS_SUITES:
-            outcomes.append((label, run(label, [ps, "-NoProfile", "-File", str(path)], REPO)))
+        jobs += [(label, [ps, "-NoProfile", "-File", str(path)]) for label, path in PS_SUITES]
     else:
         print("\npowershell not found — skipping PS suites")
         outcomes.append(("PS suites", None))
 
+    # The suites are separate processes that share no port or file, so they
+    # run side by side; output is still printed one suite at a time, in
+    # order. Half the cores: some suites assert on timing.
+    workers = max(1, min(6, (os.cpu_count() or 2) // 2))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [(label, pool.submit(execute, cmd, REPO)) for label, cmd in jobs]
+        for label, fut in futures:
+            outcomes.append((label, report(label, fut.result())))
+
     if live:
         for label, path in LIVE_SUITES:
-            outcomes.append((label, run(label, [sys.executable, str(path)], REPO)))
+            outcomes.append((label, report(label, execute([sys.executable, str(path)], REPO))))
 
     print(f"\n{'=' * 68}\nSUMMARY\n{'=' * 68}")
     failed = 0

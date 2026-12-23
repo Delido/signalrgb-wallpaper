@@ -6,6 +6,23 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-23
+
+Stable cut of the 2.6.1 / 2.7.0 beta line; see the beta entries below for detail.
+
+### Fixed
+
+- Three Configurator hints (`widgets.theme.hint`, `api.hint`, `plugins.hint`) showed their `<em>` / `<code>` tags as text: the elements lacked `data-i18n-html`.
+- Builder: the monitor-setup rows overflowed their card; the summary now sits on its own line.
+
+### Removed
+
+- The Tk settings dialog (`SettingsDialog`) and its tray callbacks. No menu item had opened it since the browser Configurator replaced it.
+
+### Changed
+
+- `tests/run_all.py` runs the suites side by side.
+
 ## [2.7.0-beta.10] - 2026-10-30
 
 ### Changed — tiny glow changes are bundled (`glowCoalesce`, default on)

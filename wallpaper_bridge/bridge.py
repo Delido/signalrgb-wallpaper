@@ -14,15 +14,11 @@ Single-process daemon with three concurrent jobs:
      the first paint.
 
   2. pystray tray icon (main thread, blocks on Win32 message pump)
-        - Right-click menu: "Settings…", "Reload Config", "Quit"
-        - "Settings…" pops a tkinter dialog with one tab per screen.
-          Saving the dialog writes config.json AND pushes the new
-          settings to all WS clients for that screen (live apply,
-          no wallpaper reload).
-
-  3. tkinter settings dialog (spawned per request, own thread)
-        - Per-screen tab: background image picker, layout dropdown,
-          glow / dim / blur sliders.
+        - Opens the browser Configurator (/configurator) and Builder
+          (/builder), quick widget / effect toggles, updates, quit.
+        - The About and Status windows are small tkinter dialogs, each
+          on its own thread. All real settings live in the browser UI,
+          which writes config.json and live-pushes to the pages.
 
 Config lives at %LOCALAPPDATA%\\SignalRGBWallpaper\\config.json.
 
@@ -131,7 +127,7 @@ from io import BytesIO
 from pathlib import Path
 
 # The tray icon and its tkinter dialogs are the only consumers of these
-# four names, and every one of them lives in TrayApp / SettingsDialog /
+# four names, and every one of them lives in TrayApp /
 # AboutDialog / SystemStatusDialog — nothing in the broadcaster, the
 # runtime or the data plane touches them.
 #
@@ -143,13 +139,13 @@ from pathlib import Path
 # explicitly rather than crashing 11 000 lines earlier.
 try:
     import tkinter as tk
-    from tkinter import filedialog, ttk
+    from tkinter import ttk
     import pystray
     from PIL import ImageTk
     _HAS_TRAY = True
     _TRAY_IMPORT_ERROR = None
 except Exception as _tray_err:   # ImportError, or tkinter's TclError
-    tk = filedialog = ttk = pystray = ImageTk = None  # type: ignore[assignment]
+    tk = ttk = pystray = ImageTk = None  # type: ignore[assignment]
     _HAS_TRAY = False
     _TRAY_IMPORT_ERROR = _tray_err
 
@@ -992,7 +988,7 @@ class UpdateChecker:
 # ============================================================================
 
 APP_NAME    = "SignalRGB Wallpaper Bridge"
-APP_VERSION = "2.7.0-beta.10"
+APP_VERSION = "2.7.0"
 
 # v1.5.0-beta: the wallpaper-bundle code (wallpaper/index.html + its
 # adjacent assets) is versioned INDEPENDENTLY of APP_VERSION. The
@@ -1088,6 +1084,54 @@ APP_AUTHOR  = "Sebastian Mendyka"
 # to a generic stub if a version isn't listed here yet.
 # ─────────────────────────────────────────────────────────────────────────────
 RELEASE_NOTES = {
+    "2.7.0": {
+        "title_en": "What's new in v2.7.0",
+        "title_de": "Was ist neu in v2.7.0",
+        "body_en": (
+            "**New Configurator and Builder.** Sections sit in a sidebar, "
+            "screens are tabs at the top, status chips show at a glance "
+            "whether SignalRGB, the wallpaper pages and the sensors are "
+            "running. The new Overview has every screen, every area with "
+            "its current value, a settings search and all Quick Looks. "
+            "Appearance is split into four pages, and the browser's back "
+            "button works.\n\n**Much less load.**\n\n- An open Configurator "
+            "no longer slows down the whole browser.\n- Unchanged glow "
+            "frames are not redrawn, and changes too small to see are "
+            "bundled (**System \u2192 More settings \u2192 Bundle slow colour "
+            "changes**).\n- SignalRGB sensors are read one by one, and not "
+            "at all during a long pause. They come back on their own "
+            "afterwards.\n\n**New: autostart switch** under System.\n\n"
+            "**Quieter notice.** \"SignalRGB isn't sending\" is now a small "
+            "pill at the top edge. This one needs a re-import of the "
+            "wallpaper bundles; everything else works without it.\n\n"
+            "**Fixed since the last beta:** visible HTML tags in three "
+            "hints, and the monitor rows in the Builder no longer stick "
+            "out of their card."
+        ),
+        "body_de": (
+            "**Neuer Configurator und Builder.** Die Bereiche sitzen in "
+            "einer Seitenleiste, die Bildschirme sind Tabs oben, und "
+            "Status-Chips zeigen auf einen Blick, ob SignalRGB, die "
+            "Wallpaper-Seiten und die Sensoren laufen. Die neue \u00dcbersicht "
+            "zeigt alle Bildschirme, jeden Bereich mit seinem aktuellen "
+            "Wert, eine Einstellungssuche und alle Quick Looks. Aussehen "
+            "ist in vier Seiten aufgeteilt, und der Zur\u00fcck-Knopf des "
+            "Browsers funktioniert.\n\n**Deutlich weniger Last.**\n\n- Ein "
+            "offener Configurator bremst nicht mehr den ganzen Browser "
+            "aus.\n- Unver\u00e4nderte Glow-Bilder werden nicht neu gezeichnet, "
+            "unsichtbar kleine \u00c4nderungen geb\u00fcndelt (**System \u2192 Mehr "
+            "Einstellungen \u2192 Langsame Farbwechsel b\u00fcndeln**).\n- "
+            "SignalRGB-Sensoren werden einzeln gelesen und w\u00e4hrend einer "
+            "langen Pause gar nicht. Danach kommen sie von selbst zur\u00fcck.\n\n"
+            "**Neu: Autostart-Schalter** unter System.\n\n**Dezenterer "
+            "Hinweis.** \u201eSignalRGB sendet nichts\u201c ist jetzt eine kleine "
+            "Leiste am oberen Rand. Daf\u00fcr m\u00fcssen die Wallpaper-Bundles "
+            "neu importiert werden; alles andere l\u00e4uft auch ohne.\n\n**Seit "
+            "der letzten Beta behoben:** sichtbare HTML-Tags in drei "
+            "Hinweisen, und die Monitor-Zeilen im Builder ragen nicht "
+            "mehr aus ihrer Karte."
+        ),
+    },
     "2.7.0-beta.10": {
         "title_en": "What's new in v2.7.0-beta.10",
         "title_de": "Was ist neu in v2.7.0-beta.10",
@@ -1340,8 +1384,8 @@ RELEASE_NOTES = {
             "themselves keep their controls for now.\n"
         ),
         "body_de": (
-            "**Neuer Configurator-Look nach dem Vorbild von Home "
-            "Assistant.** Die Bereiche sitzen links in einer Seitenleiste, "
+            "**Neuer Configurator-Look.** "
+            "Die Bereiche sitzen links in einer Seitenleiste, "
             "die Bildschirme sind Tabs in der oberen Leiste, und "
             "Status-Chips zeigen auf einen Blick, ob SignalRGB sendet, "
             "wie viele Wallpaper-Seiten verbunden sind und ob der "
@@ -4286,15 +4330,6 @@ if not ENABLE_NOWPLAYING:
 WIDGET_TYPES = list(WIDGET_DEFAULTS.keys())
 
 # Choices that must match the wallpaper HTML / CSS class names.
-BG_FIT_CHOICES   = ["cover", "contain", "fill", "tile", "tile-x", "tile-y"]
-LAYOUT_CHOICES   = [
-    ("lay-grid",     "Pixel Grid (2D)"),
-    ("lay-vstripes", "Vertical Stripes"),
-    ("lay-hstripes", "Horizontal Stripes"),
-    ("lay-pills",    "Centered Pills"),
-    ("lay-off",      "Hidden (image only)"),
-]
-
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".ico"}
 # v1.2.6: the /image proxy must also serve the video containers the
 # wallpaper page's <video> bg element plays — a video set as a screen
@@ -15318,349 +15353,6 @@ class BridgeRuntime:
 
 
 # ============================================================================
-# Tkinter settings dialog
-# ============================================================================
-
-class SettingsDialog:
-    """
-    Modal-ish per-screen settings window. Built per invocation so we don't
-    have to deal with re-showing a destroyed Tk root. Runs on whatever
-    thread spawned it — we spawn it on a dedicated daemon thread so the
-    pystray tray remains responsive.
-    """
-
-    def __init__(self, config: dict, on_save):
-        self.config = config            # full config dict (we mutate in-place)
-        self.on_save = on_save          # callback(updated_full_config: dict)
-        self.root: tk.Tk | None = None
-        # Per-screen tk Vars so we can read them back on Save.
-        self.vars: list[dict[str, tk.Variable]] = []
-        # Top-level (non-per-screen) Vars — currently just screenCount.
-        self.global_vars: dict[str, tk.Variable] = {}
-        # "Saved at HH:MM:SS" status label — updated on every Save click so
-        # iterative tweaks (multi-screen tuning, image picker) have feedback
-        # that the persist + push actually happened.
-        self._saved_label: tk.Label | None = None
-
-    def show(self):
-        self.root = tk.Tk()
-        self.root.title("SignalRGB Wallpaper — Settings")
-        self.root.geometry("740x720")
-        self.root.minsize(620, 540)
-
-        # ── STICKY BOTTOM BUTTON BAR ───────────────────────────────────────
-        # Packed FIRST with side="bottom" so it stays anchored even when the
-        # notebook above scrolls or the window is resized small. Previous
-        # layout could push the buttons off-screen on shorter windows.
-        btn_bar = ttk.Frame(self.root)
-        btn_bar.pack(side="bottom", fill="x", padx=12, pady=10)
-        ttk.Button(btn_bar, text="Close", command=self._on_close).pack(side="right")
-        ttk.Button(btn_bar, text="Save",  command=self._on_save).pack(side="right", padx=(0, 8))
-        self._saved_label = ttk.Label(btn_bar, text="", foreground="#2a8a2a")
-        self._saved_label.pack(side="left")
-
-        # ── GLOBAL: SignalRGB device count ────────────────────────────────
-        global_frame = ttk.LabelFrame(self.root, text="SignalRGB device count")
-        global_frame.pack(fill="x", padx=12, pady=(12, 4))
-        row1 = ttk.Frame(global_frame)
-        row1.pack(fill="x", padx=10, pady=(10, 2))
-        ttk.Label(row1, text="Number of screens:",
-                  font=("Segoe UI", 9, "bold")).pack(side="left")
-        sc_var = tk.IntVar(value=int(self.config.get("screenCount", 1)))
-        self.global_vars["screenCount"] = sc_var
-        ttk.Combobox(row1, textvariable=sc_var, values=[1, 2, 3],
-                     state="readonly", width=4).pack(side="left", padx=(8, 0))
-        ttk.Label(
-            global_frame,
-            text="How many virtual 'Desktop Wallpaper' devices SignalRGB exposes. "
-                 "Each gets its own canvas slot in SignalRGB's Layouts view, so "
-                 "different monitors can be driven with different colours pulled "
-                 "from one SignalRGB effect.",
-            foreground="#666", font=("Segoe UI", 9), wraplength=680, justify="left",
-        ).pack(anchor="w", padx=10, pady=(0, 10))
-
-        # ── GLOBAL: Auto-pause ────────────────────────────────────────────
-        autopause_frame = ttk.LabelFrame(self.root, text="Auto-pause")
-        autopause_frame.pack(fill="x", padx=12, pady=(0, 4))
-        fs_var = tk.BooleanVar(value=bool(self.config.get("fullscreenPause", True)))
-        self.global_vars["fullscreenPause"] = fs_var
-        ttk.Checkbutton(
-            autopause_frame,
-            text="Pause glow when a fullscreen application is active",
-            variable=fs_var,
-        ).pack(anchor="w", padx=10, pady=(10, 0))
-        ttk.Label(
-            autopause_frame,
-            text="Detects fullscreen games, video players, and RDP sessions. "
-                 "The glow freezes on its last drawn colours, CPU is saved, and "
-                 "playback resumes within ~1 second when you leave fullscreen.",
-            foreground="#666", font=("Segoe UI", 9), wraplength=680, justify="left",
-        ).pack(anchor="w", padx=30, pady=(0, 10))
-
-        # ── PER-SCREEN NOTEBOOK (each tab is independently scrollable) ───
-        notebook = ttk.Notebook(self.root)
-        notebook.pack(fill="both", expand=True, padx=12, pady=(8, 0))
-        for n in range(N_SCREENS):
-            tab = ttk.Frame(notebook)
-            notebook.add(tab, text=f"Screen {n+1}")
-            scrollable = self._make_scrollable(tab)
-            self.vars.append(self._build_tab(scrollable, n))
-
-        self.root.protocol("WM_DELETE_WINDOW", self._on_close)
-        self.root.mainloop()
-
-    # -- helpers -----------------------------------------------------------
-
-    def _make_scrollable(self, parent: ttk.Frame) -> ttk.Frame:
-        """Wrap a notebook tab's content in a vertically-scrollable Canvas.
-        Returns the inner Frame to add controls into. The classic tk
-        scroll trick: Canvas + Scrollbar + Frame-in-create_window, with
-        <Configure> bindings to keep scrollregion and width in sync."""
-        canvas = tk.Canvas(parent, highlightthickness=0, borderwidth=0)
-        scrollbar = ttk.Scrollbar(parent, orient="vertical", command=canvas.yview)
-        canvas.configure(yscrollcommand=scrollbar.set)
-        scrollbar.pack(side="right", fill="y")
-        canvas.pack(side="left", fill="both", expand=True)
-
-        inner = ttk.Frame(canvas)
-        canvas_window = canvas.create_window((0, 0), window=inner, anchor="nw")
-
-        inner.bind("<Configure>",
-                   lambda _e: canvas.configure(scrollregion=canvas.bbox("all")))
-        canvas.bind("<Configure>",
-                    lambda e: canvas.itemconfig(canvas_window, width=e.width))
-
-        # Mouse wheel — bind only while the pointer is inside this canvas
-        # so other widgets on the page still get their own wheel events.
-        def _bind_wheel(_e):
-            canvas.bind_all("<MouseWheel>",
-                            lambda ev: canvas.yview_scroll(int(-1 * (ev.delta / 120)), "units"))
-        def _unbind_wheel(_e):
-            canvas.unbind_all("<MouseWheel>")
-        canvas.bind("<Enter>", _bind_wheel)
-        canvas.bind("<Leave>", _unbind_wheel)
-        inner.bind("<Enter>", _bind_wheel)
-        inner.bind("<Leave>", _unbind_wheel)
-
-        return inner
-
-    def _setting_block(self, parent, label: str, build_control, help_text: str | None = None):
-        """One vertically-stacked setting: bold label, control row, optional
-        dim help text. Each block packs into the scrollable parent, so the
-        whole tab flows naturally without grid-row arithmetic."""
-        block = ttk.Frame(parent)
-        block.pack(fill="x", padx=14, pady=(12, 0))
-        ttk.Label(block, text=label, font=("Segoe UI", 9, "bold")).pack(anchor="w")
-        ctrl = ttk.Frame(block)
-        ctrl.pack(fill="x", pady=(4, 2))
-        build_control(ctrl)
-        if help_text:
-            ttk.Label(
-                block, text=help_text, foreground="#666",
-                font=("Segoe UI", 9), wraplength=600, justify="left",
-            ).pack(anchor="w", pady=(0, 4))
-
-    def _slider_inline(self, parent, var: tk.IntVar, lo: int, hi: int):
-        scale = ttk.Scale(parent, from_=lo, to=hi, variable=var,
-                          command=lambda v: var.set(int(float(v))))
-        scale.pack(side="left", fill="x", expand=True)
-        ttk.Label(parent, textvariable=var, width=5, anchor="e"
-                 ).pack(side="right", padx=(8, 0))
-
-    # -- tab construction --------------------------------------------------
-
-    def _build_tab(self, parent, screen: int) -> dict[str, tk.Variable]:
-        s = self.config["screens"][str(screen)]
-        vars_: dict[str, tk.Variable] = {}
-
-        # Background image picker
-        def _bg(p):
-            bg_var = tk.StringVar(value=s["bgImage"])
-            vars_["bgImage"] = bg_var
-            ttk.Entry(p, textvariable=bg_var).pack(side="left", fill="x", expand=True)
-            ttk.Button(p, text="Browse…",
-                       command=lambda: self._pick_image(bg_var)).pack(side="right", padx=(8, 0))
-        self._setting_block(
-            parent, "Background image", _bg,
-            "Image displayed behind the glow layer. Use a PNG with transparent "
-            "regions where you want the SignalRGB colours to shine through — JPG "
-            "and WebP also work for fully-opaque backgrounds. Tip: the "
-            "Build Wallpaper… tray menu can carve transparency out of any image.",
-        )
-
-        # Image fit
-        def _fit(p):
-            fit_var = tk.StringVar(value=s["bgFit"] if s["bgFit"] in BG_FIT_CHOICES else "cover")
-            vars_["bgFit"] = fit_var
-            ttk.OptionMenu(p, fit_var, fit_var.get(), *BG_FIT_CHOICES
-                          ).pack(side="left", fill="x", expand=True)
-        self._setting_block(
-            parent, "Image fit", _fit,
-            "How the background image fills the screen. 'cover' preserves aspect "
-            "ratio and crops the overflowing edges; 'contain' shows the whole "
-            "image with letterboxing; 'fill' stretches it to exactly the screen "
-            "dimensions (will distort).",
-        )
-
-        # Image dim
-        def _dim(p):
-            dim_var = tk.IntVar(value=int(s["bgDim"]))
-            vars_["bgDim"] = dim_var
-            self._slider_inline(p, dim_var, 0, 100)
-        self._setting_block(
-            parent, "Image dim (%)", _dim,
-            "Darkens the background image. 0 = original brightness, 100 = fully "
-            "black. Useful when the wallpaper is bright and competes with the "
-            "glow — bumping dim to 30-50 makes the colours pop.",
-        )
-
-        # Glow layout
-        def _layout(p):
-            layout_var = tk.StringVar(value=s["barLayout"])
-            vars_["barLayout"] = layout_var
-            labels = [label for _key, label in LAYOUT_CHOICES]
-            label_to_key = {label: key for key, label in LAYOUT_CHOICES}
-            current_label = next(
-                (label for key, label in LAYOUT_CHOICES if key == layout_var.get()),
-                labels[0],
-            )
-            display_var = tk.StringVar(value=current_label)
-            def _on_change(lbl: str):
-                layout_var.set(label_to_key.get(lbl, "lay-grid"))
-            ttk.OptionMenu(p, display_var, current_label, *labels, command=_on_change
-                          ).pack(side="left", fill="x", expand=True)
-        self._setting_block(
-            parent, "Glow layout", _layout,
-            "How the colours from SignalRGB are rendered. Pixel Grid (2D) maps "
-            "the full N×N matrix, one cell per LED. Vertical/Horizontal Stripes "
-            "show wide bands across the screen. Centered Pills looks like a "
-            "sound visualiser. Hidden disables the glow (image-only).",
-        )
-
-        # Enable glow
-        def _show(p):
-            show_var = tk.BooleanVar(value=bool(s["showBars"]))
-            vars_["showBars"] = show_var
-            ttk.Checkbutton(p, text="Show the glow layer", variable=show_var
-                           ).pack(side="left")
-        self._setting_block(
-            parent, "Enable glow", _show,
-            "Master on/off. When off, only the background image is shown — useful "
-            "for previewing the image alone before adding the glow back.",
-        )
-
-        # Glow strength
-        def _gs(p):
-            gs_var = tk.IntVar(value=int(s["glowStrength"]))
-            vars_["glowStrength"] = gs_var
-            self._slider_inline(p, gs_var, 0, 200)
-        self._setting_block(
-            parent, "Glow strength (%)", _gs,
-            "Brightness multiplier on the glow layer. 100 = baseline, 200 = "
-            "double-bright (good for dark wallpapers / dim ambient light), "
-            "0 = invisible.",
-        )
-
-        # Grid blur
-        def _gb(p):
-            gb_var = tk.IntVar(value=int(s["gridBlur"]))
-            vars_["gridBlur"] = gb_var
-            self._slider_inline(p, gb_var, 0, 200)
-        self._setting_block(
-            parent, "Grid blur (px)", _gb,
-            "Softens the seams between adjacent grid cells. 0 = sharp pixel "
-            "grid (visible cells), 200 = creamy gradient across the screen. "
-            "Pixel Grid layout only.",
-        )
-
-        # Stripes blur
-        def _sb(p):
-            sb_var = tk.IntVar(value=int(s["stripesBlur"]))
-            vars_["stripesBlur"] = sb_var
-            self._slider_inline(p, sb_var, 0, 200)
-        self._setting_block(
-            parent, "Stripes blur (px)", _sb,
-            "Softens the edges between stripes. Vertical/Horizontal Stripes "
-            "layouts only.",
-        )
-
-        # Bar height
-        def _bh(p):
-            bh_var = tk.IntVar(value=int(s["barHeight"]))
-            vars_["barHeight"] = bh_var
-            self._slider_inline(p, bh_var, 10, 100)
-        self._setting_block(
-            parent, "Bar height (% of screen)", _bh,
-            "Pill height as a percent of screen height. Centered Pills layout only.",
-        )
-
-        # Bar width
-        def _bw(p):
-            bw_var = tk.IntVar(value=int(s["barWidth"]))
-            vars_["barWidth"] = bw_var
-            self._slider_inline(p, bw_var, 1, 50)
-        self._setting_block(
-            parent, "Bar width (‰ of screen)", _bw,
-            "Pill width in per-mille (thousandths) of screen width. Centered "
-            "Pills layout only — keep low for thin bars, raise for chunky ones.",
-        )
-
-        # Debug overlay
-        def _dbg(p):
-            ss_var = tk.BooleanVar(value=bool(s["showStatus"]))
-            vars_["showStatus"] = ss_var
-            ttk.Checkbutton(p, text="Show top-left status line", variable=ss_var
-                           ).pack(side="left")
-        self._setting_block(
-            parent, "Show debug overlay", _dbg,
-            "Tiny status line in the top-left of the wallpaper showing the "
-            "bridge connection state and current frame rate. Useful for "
-            "troubleshooting; leave off in normal use.",
-        )
-
-        # Bottom padding so the last block has breathing room when scrolled.
-        ttk.Frame(parent, height=12).pack(fill="x")
-        return vars_
-
-    def _pick_image(self, var: tk.StringVar):
-        path = filedialog.askopenfilename(
-            title="Pick background image",
-            filetypes=[("Images", "*.png *.jpg *.jpeg *.gif *.webp *.svg *.bmp"),
-                       ("All files", "*.*")],
-        )
-        if path:
-            var.set(path)
-
-    # -- save / cancel ------------------------------------------------------
-
-    def _on_save(self):
-        # Collect every Var into the in-memory config (the dialog received a
-        # deep-copy so we won't disturb the live config until the caller
-        # accepts it).
-        try:
-            self.config["screenCount"] = max(1, min(N_SCREENS, int(self.global_vars["screenCount"].get())))
-        except Exception:
-            self.config["screenCount"] = 1
-        try:
-            self.config["fullscreenPause"] = bool(self.global_vars["fullscreenPause"].get())
-        except Exception:
-            self.config["fullscreenPause"] = True
-        for n in range(N_SCREENS):
-            settings = {k: var.get() for k, var in self.vars[n].items()}
-            self.config["screens"][str(n)] = settings
-        # Caller persists + pushes to live wallpapers. We deliberately keep
-        # the dialog open so the user can iterate (test, switch tabs, tweak
-        # the next screen) without re-opening it from the tray every time.
-        self.on_save(self.config)
-        if self._saved_label is not None:
-            self._saved_label.config(text="✓ Saved at " + time.strftime("%H:%M:%S"))
-
-    def _on_close(self):
-        if self.root is not None:
-            self.root.destroy()
-
-
-# ============================================================================
 # About dialog
 # ============================================================================
 
@@ -16022,50 +15714,7 @@ class TrayApp:
             self.bridge.set_widgets_locked(i, target_locked)
         print(f"[tray] all screens widgetsLocked → {target_locked}")
 
-    def _preset_hotkeys_enabled(self) -> bool:
-        with self.config_lock:
-            return bool(self.config.get("presetHotkeysEnabled", False))
-
-    def _toggle_preset_hotkeys(self, icon, item):
-        new_value = not self._preset_hotkeys_enabled()
-        self.bridge.update_bridge_setting("presetHotkeysEnabled", new_value)
-        # pystray queries `checked` lazily; redraw the menu so the
-        # checkmark reflects the new state without a Windows mouse-out.
-        try: icon.update_menu()
-        except Exception: pass
-
     # -- menu callbacks (fire on pystray's worker thread) -------------------
-
-    def _open_settings(self, icon, item):
-        threading.Thread(target=self._show_settings_dialog, daemon=True,
-                         name="settings-dialog").start()
-
-    def _show_settings_dialog(self):
-        # Snapshot under lock so the dialog gets a stable view; the dialog's
-        # save callback will re-acquire the lock when mutating.
-        with self.config_lock:
-            cfg_view = json.loads(json.dumps(self.config))  # deep copy
-
-        def on_save(updated_config: dict):
-            # Replace the live config wholesale (covers screenCount + all
-            # per-screen settings), persist to disk, and push every screen's
-            # settings to any connected wallpaper pages.
-            with self.config_lock:
-                self.config.clear()
-                self.config.update(updated_config)
-                cfg_snapshot = json.loads(json.dumps(updated_config))
-            try:
-                save_config(cfg_snapshot)
-            except Exception as e:
-                print(f"[tray] save_config failed: {e}")
-            for n in range(N_SCREENS):
-                self.bridge.push_settings(n, cfg_snapshot["screens"][str(n)])
-
-        dialog = SettingsDialog(cfg_view, on_save)
-        try:
-            dialog.show()
-        except Exception as e:
-            print(f"[tray] settings dialog crashed: {e}")
 
     def _open_about(self, icon, item):
         threading.Thread(target=self._show_about_dialog, daemon=True,
