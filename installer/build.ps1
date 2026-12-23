@@ -6,7 +6,7 @@
 #   installer_out\SignalRGBWallpaperSetup-<version>.exe
 #
 # Run from anywhere in the repo:
-#   pwsh installer\build.ps1                  # uses version from bridge.py
+#   pwsh installer\build.ps1                  # uses version from app\version.py
 #   pwsh installer\build.ps1 -Version 0.4.0   # explicit override
 
 [CmdletBinding()]
@@ -21,21 +21,21 @@ $bridgeDir  = Join-Path $repoRoot "wallpaper_bridge"
 $installer  = Join-Path $repoRoot "installer"
 $outDir     = Join-Path $repoRoot "installer_out"
 
-$pyContent = Get-Content (Join-Path $bridgeDir "bridge.py") -Raw
+$pyContent = Get-Content (Join-Path $bridgeDir "app\version.py") -Raw
 if (-not $Version) {
-    # Extract APP_VERSION = "X.Y.Z" from bridge.py so the installer
+    # Extract APP_VERSION = "X.Y.Z" from app\version.py so the installer
     # filename always matches the binary.
     if ($pyContent -match 'APP_VERSION\s*=\s*"([^"]+)"') {
         $Version = $Matches[1]
     } else {
-        throw "Cannot find APP_VERSION in bridge.py — pass -Version explicitly"
+        throw "Cannot find APP_VERSION in app\version.py — pass -Version explicitly"
     }
 }
 # v1.5.0-beta: WALLPAPER_VERSION stamps the Lively / WE bundles
 # (index.html `__WALLPAPER_VERSION__` placeholder + project.json
 # version field). Independent of the bridge version so a bridge-only
 # release doesn't make every installed wallpaper appear out-of-date.
-# Bump in bridge.py when wallpaper code actually changes; build.ps1
+# Bump in app\version.py when wallpaper code actually changes; build.ps1
 # reads it from there.
 if ($pyContent -match 'WALLPAPER_VERSION\s*=\s*"([^"]+)"') {
     $WallpaperVersion = $Matches[1]
@@ -43,7 +43,7 @@ if ($pyContent -match 'WALLPAPER_VERSION\s*=\s*"([^"]+)"') {
     # Pre-v1.5 trees didn't have this constant — fall back to the
     # bridge version so old branches still produce valid bundles.
     $WallpaperVersion = $Version
-    Write-Host "  (no WALLPAPER_VERSION in bridge.py — falling back to $Version)" `
+    Write-Host "  (no WALLPAPER_VERSION in version.py — falling back to $Version)" `
         -ForegroundColor DarkGray
 }
 Write-Host "Building installer for bridge v$Version, wallpaper v$WallpaperVersion" -ForegroundColor Cyan

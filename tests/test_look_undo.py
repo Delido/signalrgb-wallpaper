@@ -28,10 +28,11 @@ import sys
 import threading
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from harness import app_module, bridge_source  # noqa: E402
 from harness import emit, load_bridge  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
-SRC = (REPO / "wallpaper_bridge" / "bridge.py").read_text(encoding="utf-8")
+SRC = bridge_source()
 CONF = (REPO / "wallpaper_bridge" / "configurator.html").read_text(encoding="utf-8")
 
 passed = failed = 0
@@ -49,7 +50,8 @@ def check(label, ok, detail=""):
 
 def make_runtime(b):
     saved = []
-    b.save_config = lambda cfg: saved.append(cfg)      # never touch disk
+    for name in ("screen_ops", "settings_ops"):                # never touch disk
+        app_module(name).save_config = lambda cfg: saved.append(cfg)
     rt = object.__new__(b.BridgeRuntime)
     rt.config_lock = threading.RLock()
     screen = copy.deepcopy(b.DEFAULT_SCREEN_SETTINGS)

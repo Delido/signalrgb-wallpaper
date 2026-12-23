@@ -13,6 +13,9 @@
 //        --file wallpaper_bridge/wallpaper/index.html --out w.png \
 //        --eval "showStandbyCard(true,'noframes'); 1" --size 1600x400
 //
+// --bridge 17399 uses another bridge and its own files instead of a local
+// override; pair it with tools/dev_bridge.py.
+//
 // --eval runs after load (awaited if it returns a promise); its result is
 // printed. Console errors and uncaught exceptions are printed at the end.
 //
@@ -45,7 +48,7 @@ const defaults = {
 };
 const local = args.file || defaults[page.split("?")[0]];
 const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const PORT = 9335;
+const PORT = 9335 + (process.pid % 500);   // several shots can run side by side
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), "ui-shot-"));
 const proc = spawn(EDGE, ["--headless=new", `--remote-debugging-port=${PORT}`,
   `--user-data-dir=${prof}`, `--window-size=${W},${H}`, "about:blank"], { stdio: "ignore" });
@@ -85,7 +88,7 @@ const send = (method, params = {}) => new Promise((r) => {
 await send("Runtime.enable");
 await send("Page.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
-if (local) {
+if (local && !args.bridge) {
   // Only the page document itself; "*/<page>*" would also catch
   // /wallpaper/glripple.js and serve it HTML.
   await send("Fetch.enable", { patterns: [{ urlPattern: `*/${page}`, requestStage: "Request" }] });
@@ -94,7 +97,7 @@ if (local) {
 await send("Page.addScriptToEvaluateOnNewDocument", { source:
   "try{localStorage.setItem('cfg.firstRunDone','1');localStorage.setItem('cfg.tourDone','1');" +
   "localStorage.setItem('signalrgb.tour_seen','1');localStorage.setItem('signalrgb.builder.tour_seen','1');}catch(e){}" });
-await send("Page.navigate", { url: `http://127.0.0.1:17320/${page}` });
+await send("Page.navigate", { url: `http://127.0.0.1:${args.bridge || 17320}/${page}` });
 await sleep(3500);
 if (args.eval) {
   const r = await send("Runtime.evaluate", { expression: args.eval, returnByValue: true, awaitPromise: true });

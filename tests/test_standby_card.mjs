@@ -16,6 +16,7 @@
 
 // v2.4.11 checks below read the shipped page directly: the model here
 // would keep passing even if index.html lost the rule it models.
+import { bridgeSource } from "./sources.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -293,9 +294,7 @@ async function main() {
     const src = readFileSync(
       join(dirname(fileURLToPath(import.meta.url)), "..",
            "wallpaper_bridge", "wallpaper", "index.html"), "utf8");
-    const bridge = readFileSync(
-      join(dirname(fileURLToPath(import.meta.url)), "..",
-           "wallpaper_bridge", "bridge.py"), "utf8");
+    const bridge = bridgeSource();
 
     // The page side. Naming the flag is not the same as consulting it:
     // assert it is part of the starvation conjunction itself, in the
@@ -355,7 +354,7 @@ async function main() {
 
     // The pause path must keep keying off the foreground window.
     const onFsAt = bridge.indexOf("def _on_fullscreen_anywhere");
-    const onFsEnd = bridge.indexOf(chr10 + "    @staticmethod", onFsAt);
+    const onFsEnd = bridge.indexOf(chr10 + "    def ", onFsAt);
     const onFsBody = bridge.slice(onFsAt, onFsEnd === -1 ? onFsAt + 1200 : onFsEnd);
     check("the anywhere handler does not touch the pause flag",
           onFsAt !== -1 && !/self\._paused\s*=/.test(onFsBody) &&

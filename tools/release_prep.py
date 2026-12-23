@@ -29,7 +29,9 @@ import re
 import sys
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
-BRIDGE = REPO / "wallpaper_bridge" / "bridge.py"
+VERSION_PY = REPO / "wallpaper_bridge" / "app" / "version.py"
+NOTES_PY = REPO / "wallpaper_bridge" / "app" / "release_notes.py"
+PYPROJECT = REPO / "pyproject.toml"
 CHANGELOG = REPO / "CHANGELOG.md"
 
 
@@ -52,17 +54,18 @@ def main():
     n = json.loads(pathlib.Path(a.notes).read_text(encoding="utf-8"))
     ver = n["version"]
 
-    src = BRIDGE.read_text(encoding="utf-8")
-    m = re.search(r'^APP_VERSION = "([^"]+)"$', src, re.M)
+    vsrc = VERSION_PY.read_text(encoding="utf-8")
+    src = NOTES_PY.read_text(encoding="utf-8")
+    m = re.search(r'^APP_VERSION = "([^"]+)"$', vsrc, re.M)
     old = m.group(1)
     if old == ver:
         sys.exit(f"APP_VERSION is already {ver}")
     if f'    "{ver}": {{' in src:
         sys.exit(f"RELEASE_NOTES already has {ver}")
-    src = src.replace(f'APP_VERSION = "{old}"', f'APP_VERSION = "{ver}"', 1)
+    vsrc = vsrc.replace(f'APP_VERSION = "{old}"', f'APP_VERSION = "{ver}"', 1)
     if n.get("wallpaper_version"):
-        src, k = re.subn(r'^WALLPAPER_VERSION = "[^"]+"$',
-                         f'WALLPAPER_VERSION = "{n["wallpaper_version"]}"', src, count=1, flags=re.M)
+        vsrc, k = re.subn(r'^WALLPAPER_VERSION = "[^"]+"$',
+                         f'WALLPAPER_VERSION = "{n["wallpaper_version"]}"', vsrc, count=1, flags=re.M)
         if not k:
             sys.exit("WALLPAPER_VERSION not found")
     ind = " " * 12
@@ -80,6 +83,7 @@ def main():
     if src.count("RELEASE_NOTES = {\n") != 1:
         sys.exit("RELEASE_NOTES anchor not found exactly once")
     src = src.replace("RELEASE_NOTES = {\n", entry, 1)
+    ast.parse(vsrc)
     ast.parse(src)                                   # never write a broken module
 
     cl = CHANGELOG.read_text(encoding="utf-8")
@@ -95,9 +99,15 @@ def main():
         print(entry)
         print(section)
         return
-    BRIDGE.write_text(src, encoding="utf-8", newline="")
+    pp, k = re.subn(r'^version = "[^"]+"$', f'version = "{ver}"',
+                    PYPROJECT.read_text(encoding="utf-8"), count=1, flags=re.M)
+    if not k:
+        sys.exit("pyproject.toml: version not found")
+    PYPROJECT.write_text(pp, encoding="utf-8", newline="")
+    VERSION_PY.write_text(vsrc, encoding="utf-8", newline="")
+    NOTES_PY.write_text(src, encoding="utf-8", newline="")
     CHANGELOG.write_text(cl, encoding="utf-8", newline="")
-    print("written: bridge.py, CHANGELOG.md -- next: python tests/run_all.py, commit, "
+    print("written: app/version.py, app/release_notes.py, pyproject.toml, CHANGELOG.md -- next: python tests/run_all.py, commit, "
           "pwsh installer/release.ps1")
 
 

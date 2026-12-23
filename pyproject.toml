@@ -9,16 +9,16 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
 
-# Kept in step with APP_VERSION in wallpaper_bridge/bridge.py by the
+# Kept in step with APP_VERSION in wallpaper_bridge/app/version.py by the
 # version-consistency CI job, which now covers this file too.
 #
 # Deliberately static rather than setuptools' `dynamic = ["version"]`
 # with `attr:`. That would need wallpaper_bridge to be an importable
-# package, and reading APP_VERSION (bridge.py:721) would execute the
+# package, and reading APP_VERSION would execute the
 # whole import header first — pystray, Pillow, tkinter — so resolving a
 # version string would fail on any machine without the GUI stack, CI
 # included.
-version = "2.5.0"
+version = "2.7.0"
 
 # Runtime dependencies, as actually imported by wallpaper_bridge/*.py —
 # not as guessed from the build script.
@@ -34,12 +34,12 @@ version = "2.5.0"
 # of here, so a minimal install stays minimal and the guards keep
 # meaning something.
 dependencies = [
-    "pystray>=0.19",   # tray icon; hard import at bridge.py:123
-    "Pillow>=10.0",    # tray icon rendering + library thumbnails; bridge.py:124
+    "pystray>=0.19",   # tray icon; see app/tray.py
+    "Pillow>=10.0",    # tray icon rendering + library thumbnails
 ]
 
 [project.optional-dependencies]
-# System stats for the CPU / RAM / Net widgets. Guarded at bridge.py:129
+# System stats for the CPU / RAM / Net widgets. Guarded in app/env.py
 # — without it those widgets render "n/a" and everything else works.
 stats = ["psutil>=5.9"]
 

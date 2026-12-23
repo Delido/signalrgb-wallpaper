@@ -24,6 +24,7 @@
 // It deliberately does NOT assert which tab a control is in. That is
 // the thing the redesign is allowed to change.
 
+import { bridgeSource } from "./sources.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -31,7 +32,7 @@ import { dirname, join } from "node:path";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..");
 const HTML = readFileSync(join(REPO, "wallpaper_bridge", "configurator.html"), "utf8");
-const BRIDGE = readFileSync(join(REPO, "wallpaper_bridge", "bridge.py"), "utf8");
+const BRIDGE = bridgeSource();
 
 let pass = 0, fail = 0;
 function check(label, ok, detail) {

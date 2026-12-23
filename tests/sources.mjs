@@ -1,0 +1,15 @@
+// The sources under test, as single strings. The bridge is split over
+// wallpaper_bridge/app/; tests that assert on its source should not care
+// which file a piece lives in.
+import { readFileSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
+const DIR = join(REPO, "wallpaper_bridge");
+const read = (...p) => readFileSync(join(DIR, ...p), "utf8").replace(/\r\n/g, "\n");
+
+export function bridgeSource() {
+  const app = readdirSync(join(DIR, "app")).filter(f => f.endsWith(".py")).sort();
+  return [...app.map(f => read("app", f)), read("bridge.py")].join("\n\n");
+}

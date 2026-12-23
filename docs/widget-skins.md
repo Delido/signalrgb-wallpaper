@@ -126,7 +126,7 @@ yet. To add a new skin for an existing widget type:
 3. Append the new id + label to the same widget's entry in
    `SKIN_CATALOG_MIRROR` (wallpaper) **and** to `WIDGET_CATALOG.<type>.schema`'s
    skin select options (`configurator.html`) **and** to the
-   server-side catalog in `bridge.py`'s
+   server-side catalog in `app/schema.py`'s
    `/widgets/skins` handler. Three places, kept in sync by hand;
    for the sensor skins `tests/test_sensor_skins.mjs` fails if they
    drift.

@@ -26,6 +26,28 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 BRIDGE_DIR = REPO_ROOT / "wallpaper_bridge"
 BRIDGE_PY = BRIDGE_DIR / "bridge.py"
 
+APP_DIR = BRIDGE_DIR / "app"
+
+
+def bridge_source():
+    """All bridge python as one string, for tests that assert on the
+    source. The code is split over wallpaper_bridge/app/; which file a
+    piece lives in is not what those tests are about."""
+    files = sorted(APP_DIR.glob("*.py")) + [BRIDGE_PY]
+    # `from __future__` is only legal at the top of a file, and some
+    # tests ast.parse() the result.
+    return "\n\n".join(f.read_text(encoding="utf-8") for f in files) \
+        .replace("from __future__ import annotations\n", "")
+
+
+def app_module(name):
+    """The module app.<name> of the loaded bridge. A name must be patched
+    where it is looked up: bridge.save_config = x does not reach
+    app.runtime."""
+    load_bridge()
+    return sys.modules["app." + name]
+
+
 # Captured before bridge.py can swap sys.stdout out from under us.
 _REAL_STDERR = sys.stderr
 

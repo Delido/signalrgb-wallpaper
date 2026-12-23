@@ -36,7 +36,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$bridgePy = Join-Path $repoRoot "wallpaper_bridge\bridge.py"
+$versionPy = Join-Path $repoRoot "wallpaper_bridge\app\version.py"
+$notesPy   = Join-Path $repoRoot "wallpaper_bridge\app\release_notes.py"
 $ghRepo   = "Delido/signalrgb-wallpaper"
 
 function Step($msg) { Write-Host "`n=== $msg" -ForegroundColor Cyan }
@@ -60,8 +61,8 @@ if (-not $ghExe -and -not $DryRun) {
 
 # ── 1. Version ───────────────────────────────────────────────────────────────
 Step "Reading version"
-$py = Get-Content $bridgePy -Raw
-if ($py -notmatch '(?m)^APP_VERSION\s*=\s*"([^"]+)"') { throw "APP_VERSION not found in bridge.py" }
+$py = Get-Content $versionPy -Raw
+if ($py -notmatch '(?m)^APP_VERSION\s*=\s*"([^"]+)"') { throw "APP_VERSION not found in app\version.py" }
 $version = $Matches[1]
 if ($py -notmatch '(?m)^WALLPAPER_VERSION\s*=\s*"([^"]+)"') { throw "WALLPAPER_VERSION not found" }
 $wallpaperVersion = $Matches[1]
@@ -76,8 +77,8 @@ Step "Preflight"
 
 # RELEASE_NOTES entry — the Configurator reads this after every update,
 # and we're about to use it as the GitHub release body.
-if ($py -notmatch [regex]::Escape("`"$version`": {")) {
-    throw "No RELEASE_NOTES entry for $version in bridge.py. The Configurator's 'What's new' modal would show a generic stub."
+if ((Get-Content $notesPy -Raw) -notmatch [regex]::Escape("`"$version`": {")) {
+    throw "No RELEASE_NOTES entry for $version in app\release_notes.py. The Configurator's 'What's new' modal would show a generic stub."
 }
 Ok "RELEASE_NOTES entry present"
 
@@ -157,19 +158,15 @@ Ok "Installer: $([IO.Path]::GetFileName($installerExe)) ($sizeMb MB)"
 Step "Release notes"
 $notesFile = Join-Path $repoRoot "installer_out\RELEASE_NOTES-$version.md"
 $extractor = @"
-import re, sys
-sys.path.insert(0, r'$($repoRoot -replace "\\", "\\\\")\\wallpaper_bridge')
-import importlib.util
-spec = importlib.util.spec_from_file_location('b', r'$($bridgePy -replace "\\", "\\\\")')
-m = importlib.util.module_from_spec(spec)
-sys.modules['b'] = m
-_err = sys.stderr
-spec.loader.exec_module(m)
-n = m.RELEASE_NOTES.get(m.APP_VERSION)
+import sys
+sys.path.insert(0, r'$repoRoot\wallpaper_bridge')
+sys.stdout.reconfigure(encoding='utf-8')
+from app.release_notes import RELEASE_NOTES
+from app.version import APP_VERSION
+n = RELEASE_NOTES.get(APP_VERSION)
 if not n:
-    print('MISSING', file=_err); raise SystemExit(1)
-body = n['body_en']
-print(body, file=_err)
+    print('MISSING'); raise SystemExit(1)
+print(n['body_en'])
 "@
 $tmpPy = Join-Path $env:TEMP "extract-notes-$PID.py"
 Set-Content -Path $tmpPy -Value $extractor -Encoding UTF8

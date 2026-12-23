@@ -31,10 +31,11 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from harness import bridge_source  # noqa: E402
 from harness import emit  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
-SRC = (REPO / "wallpaper_bridge" / "bridge.py").read_text(encoding="utf-8")
+SRC = bridge_source()
 
 passed = failed = 0
 

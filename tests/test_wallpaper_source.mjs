@@ -10,6 +10,7 @@
 //
 // Run: node tests/test_wallpaper_source.mjs
 
+import { bridgeSource } from "./sources.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -161,7 +162,7 @@ console.log("\nJS runs — top-level init completes without throwing");
 
 console.log("\nversion stamping");
 {
-  const bridgePy = readFileSync(join(repo, "wallpaper_bridge", "bridge.py"), "utf8");
+  const bridgePy = bridgeSource();
   const wpVer = bridgePy.match(/^WALLPAPER_VERSION\s*=\s*"([^"]+)"/m)?.[1];
   check("bridge.py declares WALLPAPER_VERSION", !!wpVer, `got ${wpVer}`);
   check("index.html declares a WALLPAPER_VERSION constant",

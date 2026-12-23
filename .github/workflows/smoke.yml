@@ -39,7 +39,7 @@ jobs:
         # SETTINGS, TRANSLATIONS, the regex compiles, …).
         shell: pwsh
         run: |
-          python -m py_compile wallpaper_bridge/bridge.py
+          python -m compileall -q wallpaper_bridge/app wallpaper_bridge/bridge.py
           python -c "import sys; sys.path.insert(0, 'wallpaper_bridge'); import bridge; print('APP_VERSION =', bridge.APP_VERSION)"
 
       - name: Spot-check module-level invariants
@@ -180,12 +180,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ver=$(grep -oP '^APP_VERSION\s*=\s*"\K[^"]+' wallpaper_bridge/bridge.py)
-          wp=$(grep -oP '^WALLPAPER_VERSION\s*=\s*"\K[^"]+' wallpaper_bridge/bridge.py)
+          ver=$(grep -oP '^APP_VERSION\s*=\s*"\K[^"]+' wallpaper_bridge/app/version.py)
+          wp=$(grep -oP '^WALLPAPER_VERSION\s*=\s*"\K[^"]+' wallpaper_bridge/app/version.py)
           echo "APP_VERSION=$ver  WALLPAPER_VERSION=$wp"
 
-          if ! grep -q "\"$ver\": {" wallpaper_bridge/bridge.py; then
-            echo "::error file=wallpaper_bridge/bridge.py::No RELEASE_NOTES entry for $ver"
+          if ! grep -q "\"$ver\": {" wallpaper_bridge/app/release_notes.py; then
+            echo "::error file=wallpaper_bridge/app/release_notes.py::No RELEASE_NOTES entry for $ver"
             exit 1
           fi
           if ! grep -q "^## \[$ver\]" CHANGELOG.md; then
@@ -222,14 +222,14 @@ jobs:
           # import name -> distribution name, for the cases where they differ
           alias = {"pil": "pillow", "winrt": "winrt-runtime"}
           stdlib = set(sys.stdlib_module_names)
-          local = {p.stem for p in pathlib.Path("wallpaper_bridge").glob("*.py")}
+          local = {p.stem for p in pathlib.Path("wallpaper_bridge").glob("*.py")} | {"app"}
 
           # Parse rather than grep. A regex over the raw text also matches
           # English prose inside docstrings — "import the Lively/WE bundle",
           # "from any sACN sender" — and reports modules named `the` and
           # `any` as undeclared dependencies. ast sees only real imports.
           missing = {}
-          for path in pathlib.Path("wallpaper_bridge").glob("*.py"):
+          for path in pathlib.Path("wallpaper_bridge").glob("**/*.py"):
               tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"), str(path))
               tops = set()
               for node in ast.walk(tree):

@@ -25,10 +25,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from harness import Results, emit  # noqa: E402
 
-# Import the two helpers WITHOUT importing bridge.py: it pulls in
+# Take the two helpers from the source WITHOUT importing the bridge: it pulls in
 # pystray/Pillow/tkinter and hijacks stdout, none of which this needs.
 _SRC = (Path(__file__).resolve().parent.parent
-        / "wallpaper_bridge" / "bridge.py").read_text(encoding="utf-8")
+        / "wallpaper_bridge" / "app" / "updater.py").read_text(encoding="utf-8")
+_VERSION_SRC = (Path(__file__).resolve().parent.parent
+                / "wallpaper_bridge" / "app" / "version.py").read_text(encoding="utf-8")
 _ns = {"re": re}
 exec(_SRC[_SRC.index("def _prerelease_key"):_SRC.index("class UpdateChecker")], _ns)
 parse = _ns["_parse_version"]
@@ -77,7 +79,7 @@ def main():
 
     emit("\nthe shipped constants parse")
     for name in ("APP_VERSION", "WALLPAPER_VERSION"):
-        m = re.search(rf'^{name}\s*=\s*"([^"]+)"', _SRC, re.M)
+        m = re.search(rf'^{name}\s*=\s*"([^"]+)"', _VERSION_SRC, re.M)
         r.check(f"{name} is present", bool(m))
         if m:
             # (0,0,0,...) is the garbage sentinel — the app's own

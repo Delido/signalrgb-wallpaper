@@ -81,6 +81,28 @@ landed here), see [handoff-notes.md](https://github.com/Delido/signalrgb-wallpap
 └────────────────────────────────────────────────────────────────┘
 ```
 
+## Bridge source layout
+
+`wallpaper_bridge/bridge.py` is only the entry point. The code sits in
+`wallpaper_bridge/app/`, lower layers first:
+
+| Module | What it holds |
+|---|---|
+| `version`, `release_notes` | Versions, URLs, the "What's new" texts |
+| `env` | Log file, resource paths, ports. Imported first: it redirects stdout |
+| `schema` | Every setting with its default and its rules, widget catalogue |
+| `i18n`, `config`, `library`, `wire` | Tray strings, config.json, wallpaper library, HTTP / WS primitives |
+| `win_state`, `updater` | Fullscreen detection, autostart, update check |
+| `broadcaster` + `http_routes` | WebSocket clients; every HTTP endpoint (mixin) |
+| `sensors`, `signalrgb_sensors`, `automation` | Pollers; background cycle, hotkeys, profiles |
+| `sources`, `openrgb_io`, `sacn_io`, `mqtt_bridge`, `plugins` | Glow inputs, outputs, integrations |
+| `runtime` + `screen_ops` + `settings_ops` | `BridgeRuntime`: wires it all up; screen and settings changes (mixins) |
+| `tray` | Tray icon and its two dialogs |
+
+Imports only point downwards; there are no cycles. In tests, patch a name
+in the module that uses it (`harness.app_module("screen_ops")`), not on
+`bridge`.
+
 ## Wire format: UDP plugin → bridge
 
 Each datagram carries either a whole frame (`SR`) or one chunk of a
@@ -320,7 +342,8 @@ just shows the wallpaper; the tray owns configuration.
 │   ├── generate_banner.py                      # README banner generator
 │   └── generate_workshop_preview.py            # Steam Workshop preview (1920×1080)
 └── wallpaper_bridge/
-    ├── bridge.py                               # bridge + tray + i18n + About
+    ├── bridge.py                               # entry point
+    ├── app/                                    # the bridge itself, see above
     ├── smoke_test.py                           # dev test for per-screen routing
     ├── builder.html                            # served at /builder
     ├── configurator.html                       # served at /configurator

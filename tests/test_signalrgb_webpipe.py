@@ -44,10 +44,11 @@ import threading
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from harness import app_module, bridge_source  # noqa: E402
 from harness import emit, load_bridge  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
-SRC = (REPO / "wallpaper_bridge" / "bridge.py").read_text(encoding="utf-8")
+SRC = bridge_source()
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 SECRET_MAIL = "secret.user@example.invalid"
 
@@ -293,7 +294,7 @@ def free_port():
 def main():
     b = load_bridge()
     logged = []
-    b.print = lambda *a, **k: logged.append(" ".join(str(x) for x in a))
+    app_module("signalrgb_sensors").print = lambda *a, **k: logged.append(" ".join(str(x) for x in a))
 
     emit("\nSignalRGB WebPipe -- availability states\n" + "=" * 68)
 

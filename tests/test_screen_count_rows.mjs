@@ -23,6 +23,7 @@
 // could reintroduce the bug with different wording, and a row count is
 // the thing that actually matters.
 
+import { bridgeSource } from "./sources.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -52,8 +53,7 @@ check("no live read of settings.screenCount", liveReads.length === 0,
 
 // And the bridge must still send it beside the payload, not inside it —
 // if that ever changes, the fix above is the thing that breaks.
-const BRIDGE = readFileSync(
-  join(HERE, "..", "wallpaper_bridge", "bridge.py"), "utf8");
+const BRIDGE = bridgeSource();
 // There are two places that emit a {"type":"settings"} message — one on
 // connect, one on every update — and BOTH must carry screenCount. A
 // single-site check passes while the other has lost it, which would

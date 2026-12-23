@@ -24,6 +24,7 @@
 // drift from the first, which is the exact failure the preset-parity
 // suite was written for.
 
+import { bridgeSource } from "./sources.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -184,7 +185,7 @@ console.log("\nthe banner is wired into the page");
 
   // The bridge has to actually send the field, or every check above is
   // reasoning about a value that is permanently undefined.
-  const BRIDGE = readFileSync(join(repo, "wallpaper_bridge", "bridge.py"), "utf8");
+  const BRIDGE = bridgeSource();
   check("get_health_status reports the paused flag",
         /"paused":\s+paused,/.test(BRIDGE),
         "without it h.paused is undefined and the guard never triggers");
@@ -308,7 +309,7 @@ console.log("\nthe banner is wired into the page");
   check("a missing page is still reported with no fullscreen app",
         failing({ ...base, pages_per_screen: [0, 1] }).includes("assigned"));
 
-  const BRIDGE2 = readFileSync(join(repo, "wallpaper_bridge", "bridge.py"), "utf8");
+  const BRIDGE2 = bridgeSource();
   check("the bridge reports fullscreen_anywhere",
         /"fullscreen_anywhere":\s+fullscreen_anywhere,/.test(BRIDGE2));
   check("it scans every window, not just the foreground one",

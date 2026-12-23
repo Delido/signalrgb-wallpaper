@@ -30,6 +30,7 @@
 //
 // Run: node tests/test_ambient_mode.mjs
 
+import { bridgeSource } from "./sources.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -37,7 +38,7 @@ import { dirname, join } from "node:path";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const page = readFileSync(join(ROOT, "wallpaper_bridge", "wallpaper", "index.html"), "utf8");
 const conf = readFileSync(join(ROOT, "wallpaper_bridge", "configurator.html"), "utf8");
-const bridge = readFileSync(join(ROOT, "wallpaper_bridge", "bridge.py"), "utf8");
+const bridge = bridgeSource();
 
 const results = { passed: 0, failed: [] };
 function check(label, cond, detail = "") {

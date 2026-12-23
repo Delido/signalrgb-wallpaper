@@ -23,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from harness import bridge_source  # noqa: E402
 from harness import Results, emit, load_bridge  # noqa: E402
 
 bridge = load_bridge()
@@ -30,8 +31,7 @@ bridge = load_bridge()
 
 def test_timestamp_format(r):
     """Every log line must carry a sortable local timestamp."""
-    src = (Path(__file__).resolve().parent.parent
-           / "wallpaper_bridge" / "bridge.py").read_text(encoding="utf-8")
+    src = bridge_source()
     r.check("log handler installs a Formatter",
             "handler.setFormatter" in src)
     r.check("format includes asctime + milliseconds",
@@ -53,8 +53,7 @@ def test_timestamp_format(r):
 
 def test_udp_spam_throttled(r):
     """The chunked-frame progress line must not dominate the log."""
-    src = (Path(__file__).resolve().parent.parent
-           / "wallpaper_bridge" / "bridge.py").read_text(encoding="utf-8")
+    src = bridge_source()
     # There are two of these — the single-packet path and the chunked
     # path — and they flood identically. An earlier version of this test
     # only checked the first match and would have missed a regression in
@@ -84,8 +83,7 @@ async def test_resume_marker(r):
     actually suspending: the loop sleeps 60 s per tick, so a real test
     would take minutes.
     """
-    src = (Path(__file__).resolve().parent.parent
-           / "wallpaper_bridge" / "bridge.py").read_text(encoding="utf-8")
+    src = bridge_source()
     r.check("resume marker present in source", "[power] resume detected" in src)
     r.check("gap threshold defined", "_RESUME_GAP_S" in src)
     r.check("marker reports the client count",
@@ -111,8 +109,7 @@ async def test_resume_marker(r):
 def test_log_dir_unchanged(r):
     """The diagnostics export globs bridge.log* from a fixed path; if
     the logging setup ever moves, the export silently ships no logs."""
-    src = (Path(__file__).resolve().parent.parent
-           / "wallpaper_bridge" / "bridge.py").read_text(encoding="utf-8")
+    src = bridge_source()
     setup_path = '"SignalRGBWallpaper" / "logs"' in src
     r.check("log dir is SignalRGBWallpaper/logs", setup_path)
     r.check("diagnostics export globs bridge.log*",
@@ -139,8 +136,7 @@ def test_render_path_diagnostics(r):
     root = Path(__file__).resolve().parent.parent
     src = (root / "wallpaper_bridge" / "wallpaper" / "index.html").read_text(
         encoding="utf-8", errors="replace")
-    bridge_src = (root / "wallpaper_bridge" / "bridge.py").read_text(
-        encoding="utf-8", errors="replace")
+    bridge_src = bridge_source()
 
     r.check("wallpaper declares the diag counters", "const _diag = {" in src)
 

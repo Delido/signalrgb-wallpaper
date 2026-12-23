@@ -114,7 +114,7 @@ the screen this one mirrors, or `null` if independent.
 
 Read the full per-screen settings blob. Shape matches what the
 Configurator writes on the WebSocket — too many fields to
-enumerate here; check `wallpaper_bridge/bridge.py`'s
+enumerate here; check `wallpaper_bridge/app/http_routes.py`'s
 `DEFAULT_SCREEN_SETTINGS` for the source of truth.
 
 ```bash
@@ -294,7 +294,7 @@ REST plumbing needed.
 
 ## Adding a new endpoint
 
-The dispatcher is in `wallpaper_bridge/bridge.py` →
+The dispatcher is in `wallpaper_bridge/app/http_routes.py` →
 `Broadcaster._handle_api_request`. Each route is ~10 LOC: regex
 match the path, validate parameters, call into `BridgeRuntime`
 methods, return JSON via `_send_json`. Add a matching

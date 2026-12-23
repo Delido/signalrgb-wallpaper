@@ -57,7 +57,7 @@ Stages:
 7. Compile `installer_out\SignalRGBWallpaperSetup-<version>.exe` via
    Inno Setup.
 
-Version is read from `APP_VERSION` in `wallpaper_bridge/bridge.py`. To
+Version is read from `APP_VERSION` in `wallpaper_bridge/app/version.py`. To
 override: `pwsh installer\build.ps1 -Version 0.7.2`.
 
 ## Building `SignalRGBBridge.exe` by hand
@@ -134,12 +134,12 @@ python .\wallpaper_bridge\smoke_test.py
 
 ## Publishing a release (maintainer notes)
 
-1. Bump `APP_VERSION` in `wallpaper_bridge/bridge.py` and the
+1. Bump `APP_VERSION` in `wallpaper_bridge/app/version.py` and the
    `Version()` export in `plugin\SignalRGB_Desktop_Wallpaper.js`. Add an
    entry to `CHANGELOG.md`.
 
    **Also add a `RELEASE_NOTES` entry for the new version** in
-   `wallpaper_bridge/bridge.py` (the constant just below
+   `wallpaper_bridge/app/version.py` (the constant just below
    `APP_VERSION`). The Configurator's "What's new" modal reads
    this on every settings push; without a matching key the
    modal falls back to a generic "Bridge updated — see GitHub
