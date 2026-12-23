@@ -69,6 +69,28 @@ console.log("\nwidget tiles share one shell");
         /BRIDGE_HOST/.test(src) && (src.match(/127\.0\.0\.1:17320/g) || []).length === 1);
 }
 
+console.log("\nglow-tinted text stays readable");
+{
+  const at = src.indexOf("function readableTint(");
+  const fn = new Function(src.slice(at, src.indexOf("\n}\n", at) + 2) + "\nreturn readableTint;")();
+  const lum = (css) => {
+    const c = css.match(/\d+/g).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  const dark = lum("rgb(20,26,38)"), light = lum("rgb(250,250,252)") * 0.6;   // glass over a dark picture
+  let worstDark = 99, worstLight = 99;
+  for (const r of [0, 3, 30, 120, 255]) for (const g of [0, 3, 30, 120, 255]) for (const b of [0, 3, 60, 255]) {
+    worstDark = Math.min(worstDark, contrast(lum(fn(r, g, b, false)), dark));
+    worstLight = Math.min(worstLight, contrast(lum(fn(r, g, b, true)), light));
+  }
+  check("every glow colour reaches 4.5:1 on a dark tile", worstDark >= 4.5, worstDark.toFixed(2));
+  check("every glow colour reaches 3:1 on the light theme", worstLight >= 3, worstLight.toFixed(2));
+  const navy = fn(2, 4, 60, false).match(/\d+/g).map(Number);
+  check("the hue survives (navy stays blue)", navy[2] > navy[0] && navy[2] > navy[1], navy.join());
+  check("widgets never get the raw glow colour", !/--w-tint", currentTintCss/.test(src));
+}
+
 console.log("\ndeclaration order (temporal dead zone)");
 {
   // `let ws` and connect() must be declared before the resume detector's

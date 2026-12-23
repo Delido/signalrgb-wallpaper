@@ -420,6 +420,40 @@ R.check("upgrade request is not answered with the 404 HTTP body",
         w.status != 404, f"status {w.status}")
 
 
+# ── /feed only fetches what an RSS widget is configured with ─────────────
+
+emit("\n/feed is not an open proxy")
+from app import http_routes as _hr  # noqa: E402
+_fetched = []
+_real_fetch = _hr._fetch_feed
+_hr._fetch_feed = lambda url: (_fetched.append(url), b"<rss><script/></rss>")[1]
+
+
+def serve_feed(target):
+    loop = asyncio.new_event_loop()
+    try:
+        bc = make_broadcaster(b, loop, get_settings=lambda s: {"widgets": [
+            {"type": "rss", "options": {"feedUrl": "https://example.org/f?a=1&b=2"}},
+            {"type": "rss", "options": {"feedUrl": "file:///c:/x"}},
+            {"type": "http", "options": {"feedUrl": "https://example.org/other"}}]})
+        head, payload = request("GET", target)
+        w = RecordingWriter()
+        loop.run_until_complete(bc.handle_client(ScriptedReader(head, payload), w))
+        return w
+    finally:
+        loop.close()
+
+
+ok = serve_feed("/feed?url=https%3A%2F%2Fexample.org%2Ff%3Fa%3D1%26b%3D2")
+R.check("configured feed is fetched", ok.status == 200 and _fetched == ["https://example.org/f?a=1&b=2"], str(_fetched))
+R.check("served as plain text, never as a document",
+        "text/plain" in ok.text and "nosniff" in ok.text)
+for bad in ("http%3A%2F%2F192.168.0.1%2F", "https%3A%2F%2Fexample.org%2Fother", "file%3A%2F%2F%2Fc%3A%2Fx", ""):
+    R.check(f"refused: {bad or '(empty)'}", serve_feed("/feed?url=" + bad).status == 403)
+R.check("nothing else was fetched", len(_fetched) == 1, str(_fetched))
+_hr._fetch_feed = _real_fetch
+
+
 # ── malformed requests don't crash the dispatcher ────────────────────────
 
 emit("\nmalformed request lines are survivable")

@@ -1080,6 +1080,20 @@
   .edit-mode .widget .widget-remove { display: block; }
   .widget .widget-remove:hover { background: rgba(220, 70, 70, 0.95); }
 
+  /* Too short for everything: drop the secondary lines instead of cutting
+     through them. (Container units and @container arrived together.) */
+  .widget-cpu-meter.with-header .stat-head:not(.sg-graph-head),
+  .widget-ram-meter.with-header .stat-head:not(.sg-graph-head) {
+    display: none;                 /* the header already says CPU / RAM */
+  }
+  @container (max-height: 112px) { .widget-weather .wx-foot { display: none; } }
+  @container (max-height: 96px)  { .widget-weather .wx-feel { display: none; } }
+  @container (max-height: 78px)  { .widget-weather .wx-stats { display: none; } }
+  @container (max-height: 60px)  {
+    .widget-cpu-meter canvas:not(.sg-graph), .widget-ram-meter canvas:not(.sg-graph),
+    .widget-hardware-sensor canvas:not(.sg-graph) { display: none; }
+  }
+
   /* ── Clock widget ── */
   .widget-clock .widget-body {
     display: flex; align-items: center; justify-content: center;
@@ -1347,7 +1361,15 @@
     border-bottom: 1px solid var(--theme-border);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
+  .widget-rss .rss-head, .widget-rss .rss-foot { flex: 0 0 auto; }
   .widget-rss .rss-head:empty { display: none; }
+  /* Nobody scrolls a wallpaper: no bar, the last line fades out. */
+  .widget-rss .rss-list { scrollbar-width: none; }
+  .widget-rss .rss-list::-webkit-scrollbar { display: none; }
+  .widget-rss .rss-list {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+            mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  }
   .widget-rss.tinted .rss-head { color: var(--w-tint, rgba(255,255,255,0.85)); }
   .widget-rss .rss-list {
     list-style: none; margin: 0; padding: 0;
@@ -4385,14 +4407,14 @@ function ensurePluginWidgetType(plug) {
         _sendPluginMessage(rec, {
           type: "init",
           options: rec.opts || {},
-          tint: currentTintCss,
+          tint: widgetTintCss,
         });
       });
     },
     tick: (rec) => {
       // Re-emit tint each second so a plugin loaded after a glow
       // colour change still sees a current value.
-      _sendPluginMessage(rec, { type: "tint", color: currentTintCss });
+      _sendPluginMessage(rec, { type: "tint", color: widgetTintCss });
     },
     editOptions: openWidgetInConfigurator,
   };
@@ -4490,8 +4512,8 @@ async function fetchHttpWidget(rec) {
     const text = _renderHttpTemplate(opts.template, data);
     if (body) body.textContent = text || "(empty)";
     if (foot) foot.textContent = "updated " + new Date().toLocaleTimeString();
-    if (opts.tintFromGlow && currentTintCss && body) {
-      body.style.color = currentTintCss;
+    if (opts.tintFromGlow && body) {
+      body.style.color = "var(--w-tint)";
     } else if (body) {
       body.style.color = "";
     }
@@ -4539,6 +4561,9 @@ function _drainFirstTicks() {
 }
 let   widgetsLocked    = true;
 let   currentTintCss   = "#6ab0ff";
+// The same glow colour, made readable as text on a tile. Widgets use this
+// one; the full-screen effects use the raw colour above.
+let   widgetTintCss    = "#6ab0ff";
 
 // Toggle the body-level tile-shell class for all widgets. "off" strips
 // any prior tile class so we don't end up with two variants set at once.
@@ -4571,6 +4596,7 @@ function applyWidgetTheme(theme) {
     if (t === "default") continue;
     document.body.classList.toggle("theme-" + t, t === safe);
   }
+  applyWidgetTint();   // light and dark themes need different lightness
   // Diagnostic for Lively DevTools sessions.
   console.log("[wallpaper] theme:", safe, "body class:",
               document.body.className);
@@ -5247,7 +5273,7 @@ function applyWidgetOptions(rec, w) {
   }
   rec.el.classList.toggle("tinted", !!rec.opts.tintFromGlow);
   if (rec.opts.tintFromGlow) {
-    rec.el.style.setProperty("--w-tint", currentTintCss);
+    rec.el.style.setProperty("--w-tint", widgetTintCss);
   } else {
     rec.el.style.removeProperty("--w-tint");
   }
@@ -5630,9 +5656,13 @@ async function fetchRss(rec) {
   }
   foot.textContent = "fetching…";
   try {
-    const resp = await fetch(url, { cache: "no-store" });
+    // Through the bridge: most feeds send no CORS header, so a direct
+    // fetch fails. Older bridges have no /feed; try the feed itself then.
+    let resp = await fetch("http://" + BRIDGE_HOST + "/feed?url=" +
+                           encodeURIComponent(url), { cache: "no-store" });
+    if (resp.status === 404) resp = await fetch(url, { cache: "no-store" });
     if (!resp.ok) throw new Error("HTTP " + resp.status);
-    const xml = await resp.text();
+    const xml = (await resp.text()).trim();
     const doc = new DOMParser().parseFromString(xml, "application/xml");
     if (doc.querySelector("parsererror")) {
       throw new Error("not valid XML");
@@ -5674,6 +5704,9 @@ async function fetchRss(rec) {
     renderRssCache(rec);
   } catch (e) {
     console.warn("[rss] fetch failed:", e);
+    // Try again in a minute instead of after the whole refresh interval.
+    const refreshMin = Math.max(1, parseInt((rec.opts && rec.opts.refreshMin) || 15, 10));
+    rec.lastFetch = Date.now() - (refreshMin - 1) * 60000;
     rec.cache = rec.cache || { items: [] };
     rec.cache.err = e.message || String(e);
     renderRssCache(rec);
@@ -5810,6 +5843,36 @@ function _anyTintedWidget() {
 }
 function _invalidateTintedCache() { _tintedCache = null; }
 
+// Keep the hue, fix the lightness. The raw average of a dark glow is a
+// near-black navy: text in it cannot be read on a dark tile.
+function readableTint(r, g, b, onLight) {
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  const max = Math.max(r, g, b);
+  let c = max > 0 ? [r, g, b].map((v) => v * 255 / max) : [255, 255, 255];
+  // Close to black the hue is mostly noise, so fade to neutral there.
+  const sure = Math.min(1, max / 24);
+  c = c.map((v) => 255 + (v - 255) * sure);
+  const target = onLight ? 0 : 255;
+  for (let i = 0; i < 24 && (onLight ? lum(c) > 0.13 : lum(c) < 0.42); i++) {
+    c = c.map((v) => v + (target - v) * 0.1);
+  }
+  return "rgb(" + c.map((v) => Math.round(v)).join(",") + ")";
+}
+
+let _lastTintRgb = null;
+function applyWidgetTint() {
+  if (_lastTintRgb) {
+    widgetTintCss = readableTint(_lastTintRgb[0], _lastTintRgb[1], _lastTintRgb[2],
+                                 document.body.classList.contains("theme-light"));
+  }
+  for (const rec of widgetNodes.values()) {
+    if (rec.opts && rec.opts.tintFromGlow) {
+      rec.el.style.setProperty("--w-tint", widgetTintCss);
+    }
+  }
+}
+
 function updateTintFromFrame(zoneColors) {
   if (!zoneColors || !zoneColors.length) return;
   // Sample up to 16 zones; cheap mean of RGB.
@@ -5822,11 +5885,8 @@ function updateTintFromFrame(zoneColors) {
   }
   r = (r / N) | 0; g = (g / N) | 0; b = (b / N) | 0;
   currentTintCss = "rgb(" + r + "," + g + "," + b + ")";
-  for (const rec of widgetNodes.values()) {
-    if (rec.opts && rec.opts.tintFromGlow) {
-      rec.el.style.setProperty("--w-tint", currentTintCss);
-    }
-  }
+  _lastTintRgb = [r, g, b];
+  applyWidgetTint();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -8487,7 +8547,7 @@ WIDGET_REGISTRY["cpu-meter"] = {
       lastSysStats ? lastSysStats.cpu.toFixed(0) + "%" : "—";
     drawSparkline(rec.el.querySelector("canvas"),
                   sysstatsHistory.map((s) => s.cpu),
-                  rec.opts.tintFromGlow ? currentTintCss : "rgb(106,176,255)",
+                  rec.opts.tintFromGlow ? widgetTintCss : "rgb(106,176,255)",
                   100);
   },
   editOptions: null,
@@ -8511,7 +8571,7 @@ WIDGET_REGISTRY["ram-meter"] = {
       lastSysStats ? lastSysStats.ram.toFixed(0) + "%" : "—";
     drawSparkline(rec.el.querySelector("canvas"),
                   sysstatsHistory.map((s) => s.ram),
-                  rec.opts.tintFromGlow ? currentTintCss : "rgb(157,221,153)",
+                  rec.opts.tintFromGlow ? widgetTintCss : "rgb(157,221,153)",
                   100);
   },
   editOptions: null,
@@ -8579,7 +8639,7 @@ WIDGET_REGISTRY["hardware-sensor"] = {
     // in a tight range, so autoscale works there too.
     drawSparkline(rec.el.querySelector("canvas"),
                   hwmonHistory[path] || [],
-                  rec.opts.tintFromGlow ? currentTintCss : "rgb(255, 175, 106)");
+                  rec.opts.tintFromGlow ? widgetTintCss : "rgb(255, 175, 106)");
   },
   editOptions: null,
 };
@@ -8626,7 +8686,7 @@ WIDGET_REGISTRY["now-playing"] = {
     // Subtle pause-state hint: when paused, dim the title slightly.
     titleEl.style.opacity = np.paused ? "0.55" : "1";
     if (rec.opts.tintFromGlow) {
-      barEl.style.background = currentTintCss;
+      barEl.style.background = "var(--w-tint)";
     } else {
       barEl.style.background = "";
     }
@@ -8649,7 +8709,7 @@ WIDGET_REGISTRY["audio-spectrum"] = {
   tick: (rec) => {
     drawSpectrum(rec.el.querySelector("canvas"),
                  lastAudio,
-                 rec.opts.tintFromGlow ? currentTintCss : "rgb(106,176,255)");
+                 rec.opts.tintFromGlow ? widgetTintCss : "rgb(106,176,255)");
   },
   editOptions: null,
 };

@@ -10,6 +10,7 @@ import os
 import re
 import time
 import urllib.parse
+import urllib.request
 from PIL import Image
 
 from .config import config_path
@@ -32,6 +33,25 @@ from .version import APP_VERSION, WALLPAPER_VERSION
 from .wire import MAX_BACKGROUND_UPLOAD_BYTES, _acao, http_error, http_serve_image
 
 
+FEED_MAX_BYTES = 3 * 1024 * 1024
+
+
+def _fetch_feed(url: str) -> bytes:
+    """Blocking download of one feed; runs in an executor thread."""
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "SignalRGBWallpaper-Feed",
+        "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*;q=0.5",
+    })
+    with urllib.request.urlopen(req, timeout=12) as resp:
+        data = resp.read(FEED_MAX_BYTES + 1)
+        if len(data) > FEED_MAX_BYTES:
+            raise ValueError("feed too large")
+        charset = resp.headers.get_content_charset()
+    if charset and charset.lower() not in ("utf-8", "utf8"):
+        data = data.decode(charset, "replace").encode("utf-8")
+    return data
+
+
 class HttpRoutes:
     """HTTP endpoints. Mixed into Broadcaster, whose state they use."""
 
@@ -52,6 +72,47 @@ class HttpRoutes:
             try: writer.close()
             except Exception: pass
             return
+
+    async def _route_feed(self, method, target, headers, reader, writer):
+        """GET /feed?url=… — download an RSS / Atom feed for the RSS widget.
+
+        Most feeds send no CORS header, so the page cannot read them
+        itself. Only URLs that an RSS widget is configured with are
+        fetched: anything else would make the bridge an open proxy into
+        the local network. Served as plain text so a feed cannot run as a
+        document on the bridge's origin."""
+        path, _, query = target.partition("?")
+        if method != "GET" or path != "/feed":
+            return
+        url = (urllib.parse.parse_qs(query).get("url") or [""])[0].strip()
+        allowed = {
+            str((w.get("options") or {}).get("feedUrl") or "").strip()
+            for n in range(N_SCREENS)
+            for w in ((self.get_settings(n) or {}).get("widgets") or [])
+            if isinstance(w, dict) and w.get("type") == "rss"
+        }
+        if not url.lower().startswith(("http://", "https://")) or url not in allowed:
+            http_error(writer, 403, "not a configured feed", request_headers=headers)
+        else:
+            try:
+                body = await asyncio.get_running_loop().run_in_executor(
+                    None, _fetch_feed, url)
+                writer.write((
+                    "HTTP/1.1 200 OK\r\n"
+                    "Content-Type: text/plain; charset=utf-8\r\n"
+                    "X-Content-Type-Options: nosniff\r\n"
+                    f"Content-Length: {len(body)}\r\n"
+                    f"Access-Control-Allow-Origin: {_acao(headers)}\r\n"
+                    "Cache-Control: no-store\r\n"
+                    "Connection: close\r\n\r\n").encode() + body)
+            except Exception as e:
+                print(f"[feed] {type(e).__name__}: {e}")
+                http_error(writer, 502, f"feed not reachable: {e}",
+                           request_headers=headers)
+        try: await writer.drain()
+        except Exception: pass
+        try: writer.close()
+        except Exception: pass
 
     async def _route_config(self, method, target, headers, reader, writer):
         """Split out of handle_client. Answers the request and

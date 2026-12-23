@@ -20,6 +20,36 @@ from __future__ import annotations
 # to a generic stub if a version isn't listed here yet.
 # ─────────────────────────────────────────────────────────────────────────────
 RELEASE_NOTES = {
+    "2.8.0-beta.2": {
+        "title_en": "What's new in v2.8.0-beta.2",
+        "title_de": "Was ist neu in v2.8.0-beta.2",
+        "body_en": (
+            "**Fixed: unreadable text in Quick Look widgets.** Widgets "
+            "that take their colour from the glow turned dark blue on "
+            "dark when the glow was dark. They keep the hue but are now "
+            "always bright enough to read (dark enough on the Light "
+            "theme).\n\n**Fixed: RSS feeds.** Most feeds, Hacker News "
+            "included, refuse to be read by a web page, so the widget "
+            "only said \"Failed to fetch\". The bridge now fetches them.\n\n"
+            "**Small tiles** drop secondary lines instead of cutting "
+            "through them, and the News Desk, Gaming and Cyberpunk looks "
+            "have better sizes.\n\nNeeds a re-import of the wallpaper "
+            "bundles."
+        ),
+        "body_de": (
+            "**Behoben: unlesbare Schrift in den Quick-Look-Widgets.** "
+            "Widgets, die ihre Farbe aus dem Glow nehmen, wurden bei "
+            "dunklem Glow dunkelblau auf dunkel. Der Farbton bleibt, die "
+            "Schrift ist jetzt aber immer hell genug (im hellen Theme "
+            "dunkel genug).\n\n**Behoben: RSS-Feeds.** Die meisten Feeds, "
+            "auch Hacker News, lassen sich nicht direkt aus einer "
+            "Webseite lesen, darum stand dort nur \u201eFailed to fetch\u201c. "
+            "Jetzt holt sie die Bridge.\n\n**Kleine Kacheln** lassen "
+            "Nebenzeilen weg, statt sie abzuschneiden, und News-Desk, "
+            "Gaming und Cyberpunk haben bessere Gr\u00f6\u00dfen.\n\nDaf\u00fcr m\u00fcssen die "
+            "Wallpaper-Bundles neu importiert werden."
+        ),
+    },
     "2.8.0-beta.1": {
         "title_en": "What's new in v2.8.0-beta.1",
         "title_de": "Was ist neu in v2.8.0-beta.1",

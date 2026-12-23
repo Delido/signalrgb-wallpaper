@@ -727,6 +727,9 @@ class Broadcaster(HttpRoutes):
         await self._route_image(method, target, headers, reader, writer)
         if writer.is_closing():
             return
+        await self._route_feed(method, target, headers, reader, writer)
+        if writer.is_closing():
+            return
         await self._route_config(method, target, headers, reader, writer)
         if writer.is_closing():
             return

@@ -6,6 +6,18 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.8.0-beta.2] - 2026-12-23
+
+### Fixed
+
+- Glow-tinted widgets used the raw zone average as text colour. `readableTint` keeps the hue and guarantees the contrast; the full-screen effects still use the raw colour. Wallpaper 2.5.1.
+- RSS widget: feeds without a CORS header could never load. New `GET /feed?url=` on the bridge, limited to URLs an RSS widget is configured with, 3 MB, served as plain text. A failed fetch is retried after a minute.
+- Short tiles hide secondary lines (weather details, sparkline) instead of clipping them; CPU / RAM no longer show their name twice with the header on.
+
+### Changed
+
+- Quick Looks News Desk, Gaming, Cyberpunk: tile sizes for the new type; Gaming finds the GPU temperature by itself.
+
 ## [2.8.0-beta.1] - 2026-12-23
 
 ### Changed
