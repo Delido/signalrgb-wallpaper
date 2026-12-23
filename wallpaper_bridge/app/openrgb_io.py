@@ -491,7 +491,7 @@ class OpenRgbSdkServerManager:
         if not cfg.get("enabled"):
             print("[openrgb-sdk] disabled in config — not starting")
             return
-        host = str(cfg.get("host") or "0.0.0.0")
+        host = str(cfg.get("host") or "127.0.0.1")
         port = int(cfg.get("port") or 6743)
         devices = self._build_devices()
         self._server = _OpenRgbSdkServer(

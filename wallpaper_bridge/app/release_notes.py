@@ -20,6 +20,47 @@ from __future__ import annotations
 # to a generic stub if a version isn't listed here yet.
 # ─────────────────────────────────────────────────────────────────────────────
 RELEASE_NOTES = {
+    "2.8.0-beta.1": {
+        "title_en": "What's new in v2.8.0-beta.1",
+        "title_de": "Was ist neu in v2.8.0-beta.1",
+        "body_en": (
+            "**Widgets that fit together.** All widgets now share the "
+            "same padding, corners, header and text sizes, and the text "
+            "grows with the tile: a big clock shows a big time instead of "
+            "tiny digits in an empty box. This needs a re-import of the "
+            "wallpaper bundles. If you had raised a widget's text size to "
+            "make up for it, set it back to 100 %.\n\n**Content page "
+            "rebuilt.** Large layout preview on your real background on "
+            "the left, adding widgets and their look on the right.\n\n"
+            "**Fixed:**\n\n- Low glass quality painted every tile dark "
+            "blue: themes had no effect and sticky notes were unreadable.\n"
+            "- The Light theme had white text and lines in several "
+            "widgets.\n- \"React to real weather\" did nothing when switched "
+            "on.\n- \"Apply to all\" skipped widgets, theme, tile style, "
+            "brightness, tile size and mouse effects.\n\nUnder the hood the "
+            "program was split into small modules. Please report anything "
+            "that behaves differently."
+        ),
+        "body_de": (
+            "**Widgets, die zusammenpassen.** Alle Widgets haben jetzt "
+            "gleiche Abst\u00e4nde, Ecken, Kopfzeilen und Schriftgr\u00f6\u00dfen, und "
+            "die Schrift w\u00e4chst mit der Kachel: Eine gro\u00dfe Uhr zeigt eine "
+            "gro\u00dfe Zeit statt winziger Ziffern in einem leeren Kasten. "
+            "Daf\u00fcr m\u00fcssen die Wallpaper-Bundles neu importiert werden. "
+            "Wer die Textgr\u00f6\u00dfe eines Widgets deshalb hochgestellt hatte, "
+            "stellt sie am besten zur\u00fcck auf 100 %.\n\n**Seite \u201eInhalte\u201c "
+            "neu gebaut.** Links die gro\u00dfe Anordnung auf deinem echten "
+            "Hintergrund, rechts Widgets hinzuf\u00fcgen und ihr Aussehen.\n\n"
+            "**Behoben:**\n\n- Niedrige Glas-Qualit\u00e4t f\u00e4rbte jede Kachel "
+            "dunkelblau: Themes wirkten nicht, Notizzettel waren "
+            "unlesbar.\n- Das helle Theme hatte in mehreren Widgets wei\u00dfe "
+            "Schrift und Linien.\n- \u201eAuf echtes Wetter reagieren\u201c tat nach "
+            "dem Einschalten nichts.\n- \u201eAuf alle anwenden\u201c lie\u00df Widgets, "
+            "Theme, Kachel-Stil, Helligkeit, Kachelgr\u00f6\u00dfe und Maus-Effekte "
+            "aus.\n\nUnter der Haube ist das Programm in kleine Module "
+            "aufgeteilt. Bitte melden, wenn sich etwas anders verh\u00e4lt."
+        ),
+    },
     "2.7.0": {
         "title_en": "What's new in v2.7.0",
         "title_de": "Was ist neu in v2.7.0",

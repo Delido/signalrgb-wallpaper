@@ -6,6 +6,31 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.8.0-beta.1] - 2026-12-23
+
+### Changed
+
+- Widgets: `.widget` owns padding, radius, border and header; four type tokens and tile-relative values (`cqh` / `cqw`, fixed sizes as fallback). The old `clamp(22px, 28%, 48px)` always resolved to its minimum, because a percentage `font-size` refers to the parent font. Wallpaper 2.5.0, bundles need a re-import; older bundles keep working.
+- Configurator "Content": layout preview on the real background left, add / look right. One type and radius scale for Configurator and Builder.
+- `bridge.py` split into `wallpaper_bridge/app/`; Configurator and Builder split into `/ui/` files. No build step.
+- One entry per screen setting (`app/schema.py`) and bridge setting (`app/bridge_settings.py`): defaults, whitelist, presets, looks and "Apply to all" are derived from it.
+- A wallpaper page served by a bridge connects to that bridge's port instead of always 17320.
+
+### Fixed
+
+- `glassQuality: low` forced a fixed navy with `!important` over every theme and over sticky notes.
+- Light theme: clock, calendar, header, graph axes and progress bar used fixed white.
+- `weatherReactiveAmbient` was not on the whitelist, so the switch never took effect.
+- "Apply to all" left out widgets, theme, tile style, brightness, tile scale and mouse effects.
+- Failed autostart changes, API-token changes and plugin rescans were not pushed to open pages.
+- Default lists and dicts were shared between screens.
+- The OpenRGB SDK server with a blank host listened on all interfaces; now 127.0.0.1.
+
+### Tools
+
+- `tools/dev_bridge.py`: throwaway bridge on its own port with a copy of the config and all outputs off.
+- `tools/ui_shot.mjs` left its Edge running after every shot.
+
 ## [2.7.0] - 2026-12-23
 
 Stable cut of the 2.6.1 / 2.7.0 beta line; see the beta entries below for detail.
