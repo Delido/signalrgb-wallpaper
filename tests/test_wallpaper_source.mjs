@@ -20,7 +20,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "..");
 const INDEX = join(repo, "wallpaper_bridge", "wallpaper", "index.html");
 
-const src = readFileSync(INDEX, "utf8");
+// A Windows checkout (CI) has CRLF line ends.
+const src = readFileSync(INDEX, "utf8").replace(/\r\n/g, "\n");
 const results = { passed: 0, failed: [] };
 
 function check(label, cond, detail = "") {

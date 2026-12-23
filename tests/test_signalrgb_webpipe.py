@@ -584,7 +584,10 @@ def main():
           wait_for(lambda: (p.get_snapshot().get(load) or {}).get("value") == 77.0, 4.0),
           str(p.get_snapshot().get(load)))
     check("single + pause: without a second 9 MB catalogue init",
-          srv.no_init_conns == 2 and srv.connections == 3,
+          # Count the init requests, not the connections: on a slow machine
+          # the pause can land before the second connection asked anything.
+          sum(1 for (_op, _mk, m) in srv.received
+              if isinstance(m, dict) and m.get("type") == 3) == 1,
           f"{srv.connections} connections, {srv.no_init_conns} without init")
     p.stop()
     srv.close()
