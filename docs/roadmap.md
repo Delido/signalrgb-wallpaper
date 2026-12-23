@@ -412,7 +412,12 @@ different background tints, different type scales, different glass
 / solid / outlined chromes. On a 4-monitor wall with 8-12 widgets
 visible, that visual inconsistency is the dominant noise.
 
-🚧 **Goal:** unify every widget into a single "tile" design system
+✅ **Done in 2.8** (wallpaper 2.5.0): the `.widget` shell owns padding, radius,
+border, background and header; four type tokens (`--w-fs-caption` / `label` /
+`body` / `lead`) and the big values are sized to the tile with container units.
+Not done: hover lift and a per-user corner-radius setting.
+
+**Goal:** unify every widget into a single "tile" design system
 so the wallpaper reads as one coherent UI surface rather than as
 "a collection of independent gadgets glued onto a background".
 

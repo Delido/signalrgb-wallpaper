@@ -53,6 +53,22 @@ check("sleep/resume detection resets the backoff",
       /_RESUME_JUMP_MS/.test(src) &&
       /_reconnectMs\s*=\s*RECONNECT_MS_MIN/.test(src));
 
+console.log("\nwidget tiles share one shell");
+{
+  const css = src.slice(src.indexOf("<style>"), src.indexOf("</style>")).replace(/\/\*[\s\S]*?\*\//g, "");
+  // A percentage font-size is relative to the parent's font, not the tile:
+  // clamp(22px, 28%, 48px) is always 22px. Use cqh / cqw.
+  const pct = css.match(/font-size:[^;]*\d%[^;]*;/g) || [];
+  check("no font-size uses a percentage", pct.length === 0, pct.join(" "));
+  const pads = css.match(/\.widget[^{}]*\{[^}]*padding:[^;}]*!important/g) || [];
+  check("no widget forces its own padding", pads.length === 0, pads.join(" ").slice(0, 200));
+  check("type follows the tile", /\.widget-body\s*\{\s*container-type:\s*size/.test(css));
+  check("low glass quality keeps the theme's colour",
+        !/glass-quality-low[^{}]*\{[^}]*background:[^;]*!important/.test(css));
+  check("page served by a bridge talks to that bridge",
+        /BRIDGE_HOST/.test(src) && (src.match(/127\.0\.0\.1:17320/g) || []).length === 1);
+}
+
 console.log("\ndeclaration order (temporal dead zone)");
 {
   // `let ws` and connect() must be declared before the resume detector's

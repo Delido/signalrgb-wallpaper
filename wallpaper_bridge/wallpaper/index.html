@@ -186,7 +186,6 @@
   body.glass-quality-low .widget.tile-glass {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-    background: rgba(15, 22, 36, 0.78) !important;
   }
   body.glass-quality-high.widget-tile-glass .widget,
   body.glass-quality-high .widget.tile-glass {
@@ -468,7 +467,7 @@
   .widget {
     position: absolute;
     box-sizing: border-box;
-    padding: 8px;
+    padding: var(--widget-tile-padding);
     color: #fff;
     font-family: ui-sans-serif, "Segoe UI", Roboto, sans-serif;
     text-shadow: 0 1px 3px rgba(0,0,0,0.7);
@@ -483,6 +482,30 @@
     --widget-tile-padding: 12px;
     --widget-tile-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
     --widget-tile-border: 1px solid rgba(255, 255, 255, 0.08);
+    /* Type scale. Every widget picks from these four; big values have
+       their own rule per widget. Fixed here for engines without
+       container units, sized to the tile in the @supports block below. */
+    --w-fs-caption: 10.5px;
+    --w-fs-label:   11px;
+    --w-fs-body:    13px;
+    --w-fs-lead:    15px;
+    --w-gap:        6px;
+  }
+
+  /* Type follows the tile. The old rules said clamp(22px, 28%, 48px), but a
+     percentage in font-size means "of the parent's font size", so every
+     value sat on its minimum however large the widget was. cqw / cqh are
+     percentages of the widget body. The variables are declared on the
+     children of .widget-body because the units need the container as an
+     ancestor. */
+  @supports (container-type: size) {
+    .widget .widget-body { container-type: size; }
+    .widget .widget-body > * {
+      --w-fs-caption: clamp(10px, 6.5cqh, 12px);
+      --w-fs-label:   clamp(11px, 7.5cqh, 14px);
+      --w-fs-body:    clamp(12px, 8cqh, 16px);
+      --w-fs-lead:    clamp(14px, 11cqh, 22px);
+    }
   }
 
   /* ── Widget tile shell (opt-in, v1.1+) ──
@@ -603,7 +626,6 @@
     border:       1px solid var(--theme-border, transparent);
     border-radius: var(--theme-radius, 8px);
     box-shadow:   var(--theme-shadow, none);
-    padding:      var(--widget-tile-padding);
     transition:   background 0.3s, border-color 0.3s, color 0.3s;
   }
   body[class*="theme-"] .widget.tinted {
@@ -673,6 +695,7 @@
     --theme-radius:  8px;
     --theme-shadow:  0 4px 14px rgba(0, 0, 0, 0.08);
   }
+  body.theme-light .widget { text-shadow: none; }
   /* Gruvbox Dark — earthy retro palette, beloved by Vim users. */
   body.theme-gruvbox {
     --theme-bg-glass:  rgba(40, 40, 40, 0.78);
@@ -840,20 +863,26 @@
     border: var(--widget-tile-border);
     border-radius: var(--widget-tile-radius);
     box-shadow: var(--widget-tile-shadow);
-    padding: var(--widget-tile-padding);
   }
   body.widget-tile-solid .widget {
     background: var(--theme-bg-solid);
     border: var(--widget-tile-border);
     border-radius: var(--widget-tile-radius);
     box-shadow: var(--widget-tile-shadow);
-    padding: var(--widget-tile-padding);
   }
   body.widget-tile-clear .widget {
     background: var(--theme-bg-clear);
     border: 1px solid var(--theme-border);
     border-radius: var(--widget-tile-radius);
-    padding: var(--widget-tile-padding);
+  }
+  /* Low glass quality has no blur, so the fill has to do the work: the
+     theme's glass colour over its solid one. This used to be one fixed
+     navy with !important, which painted over every theme and turned
+     sticky notes dark on dark. */
+  body.glass-quality-low.widget-tile-glass .widget:not(.tile-solid):not(.tile-clear),
+  body.glass-quality-low .widget.tile-glass {
+    background: var(--theme-bg-solid);
+    background: color-mix(in srgb, var(--theme-bg-solid) 82%, transparent);
   }
   /* Edit-mode still overrides background for the dashed-border
      feedback — but we keep the radius from the active variant
@@ -880,7 +909,6 @@
     border: var(--widget-tile-border);
     border-radius: var(--widget-tile-radius);
     box-shadow: var(--widget-tile-shadow);
-    padding: var(--widget-tile-padding);
   }
   .widget.tile-solid {
     background: var(--theme-bg-solid);
@@ -889,7 +917,6 @@
     border: var(--widget-tile-border);
     border-radius: var(--widget-tile-radius);
     box-shadow: var(--widget-tile-shadow);
-    padding: var(--widget-tile-padding);
   }
   .widget.tile-clear {
     background: rgba(255, 255, 255, 0.04);
@@ -898,7 +925,6 @@
     border: 1px solid rgba(255, 255, 255, 0.10);
     border-radius: var(--widget-tile-radius);
     box-shadow: none;
-    padding: var(--widget-tile-padding);
   }
   .widget.tile-off {
     background: transparent !important;
@@ -906,7 +932,6 @@
     -webkit-backdrop-filter: none !important;
     border: none !important;
     box-shadow: none !important;
-    padding: 8px !important;
   }
 
   /* Universal text alignment + scale. Default values (left + 1.0)
@@ -935,7 +960,7 @@
     pointer-events: auto;
     background: rgba(0,0,0,0.30);
     border: 1px dashed rgba(255,255,255,0.55);
-    border-radius: 6px;
+    border-radius: var(--widget-tile-radius);
     cursor: move;
   }
 
@@ -954,18 +979,20 @@
      Layout uses CSS grid so the title can ellipsis-truncate on
      narrow widgets without pushing the actions out of view. */
   .widget-header { display: none; }
+  .widget.with-header { display: flex; flex-direction: column; }
   .widget.with-header .widget-header {
     display: grid;
     grid-template-columns: auto 1fr auto;
     align-items: center;
     gap: 6px;
-    padding: 4px 4px 6px;
-    margin: -2px -2px 4px;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
-    font-size: 11px;
+    flex: 0 0 auto;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--theme-border);
+    font-size: var(--w-fs-label);
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: rgba(255,255,255,0.75);
+    color: var(--theme-fg-muted);
     user-select: none;
   }
   .widget.with-header .widget-header-icon {
@@ -1016,8 +1043,8 @@
     position: relative;
   }
   .widget.with-header .widget-body {
-    /* Header claims a row at the top; body shrinks to fill below. */
-    height: calc(100% - 26px);
+    /* Header claims a row at the top; body takes the rest. */
+    flex: 1 1 auto; height: auto; min-height: 0;
   }
   /* Header tint follows the user's glow colour when "tint" is on,
      so multi-widget setups read as one coherent UI surface. */
@@ -1059,52 +1086,60 @@
   }
   .widget-clock svg { width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
   .widget-clock .hand-h, .widget-clock .hand-m, .widget-clock .hand-s,
-  .widget-clock .face,   .widget-clock .tick   { stroke: #fff; fill: none; stroke-linecap: round; }
+  .widget-clock .face,   .widget-clock .tick   { stroke: currentColor; fill: none; stroke-linecap: round; }
   .widget-clock .face { stroke-width: 2; }
   .widget-clock .tick { stroke-width: 1.5; }
   .widget-clock .hand-h { stroke-width: 4; }
   .widget-clock .hand-m { stroke-width: 3; }
   .widget-clock .hand-s { stroke: #ff7575; stroke-width: 1.5; }
   .widget-clock.tinted .hand-s { stroke: var(--w-tint, #ff7575); }
-  .widget-clock.tinted .face   { stroke: var(--w-tint, #fff);    }
+  .widget-clock.tinted .face   { stroke: var(--w-tint, currentColor); }
   .widget-clock .digital-time {
     font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-    /* clamp() gives the viewport-relative base size; * --w-scale
-       lets the universal "Text size" option grow / shrink without
-       breaking the responsive sizing. Same pattern the meter
-       widgets use for their stat-value. */
-    font-size: calc(clamp(22px, 28%, 64px) * var(--w-scale, 1));
+    /* Tile-relative base * "Text size", then capped to what fits the
+       width: a saved text size from before must not push the seconds
+       out of the tile. First line: engines without container units. */
+    font-size: calc(28px * var(--w-scale, 1));
+    font-size: min(calc(clamp(22px, 36cqh, 96px) * var(--w-scale, 1)), 18cqw, 70cqh);
+    line-height: 1.1; white-space: nowrap;
     font-weight: 600;
     letter-spacing: 0.04em;
   }
   .widget-clock .digital-date {
-    font-size: calc(clamp(11px, 12%, 22px) * var(--w-scale, 1));
-    color: rgba(255,255,255,0.78);
+    font-size: calc(12px * var(--w-scale, 1));
+    font-size: min(calc(clamp(11px, 13cqh, 26px) * var(--w-scale, 1)), 6.5cqw);
+    color: var(--theme-fg-muted);
     margin-top: 4px;
+  }
+  .widget-clock .digital-time.ampm {   /* three more characters */
+    font-size: calc(24px * var(--w-scale, 1));
+    font-size: min(calc(clamp(20px, 36cqh, 96px) * var(--w-scale, 1)), 13.5cqw, 70cqh);
   }
   .widget-clock.tinted .digital-time { color: var(--w-tint, #fff); }
 
   /* ── Calendar widget ── */
   .widget-calendar .widget-body { display: flex; flex-direction: column; }
   .widget-calendar .cal-head {
-    text-align: center; font-weight: 600; font-size: 13px;
+    text-align: center; font-weight: 600; font-size: var(--w-fs-body);
     margin-bottom: 4px; letter-spacing: 0.05em;
   }
   .widget-calendar.tinted .cal-head { color: var(--w-tint, #fff); }
   .widget-calendar table {
     width: 100%; height: 100%;
     border-collapse: collapse;
-    font-size: calc(clamp(9px, 1.5vw, 13px) * var(--w-scale, 1));
+    font-size: calc(12px * var(--w-scale, 1));
+    font-size: min(calc(clamp(9px, min(6.4cqh, 5.4cqw), 18px) * var(--w-scale, 1)), 7.6cqh, 7cqw);
   }
   .widget-calendar th, .widget-calendar td {
     text-align: center; padding: 1px 0;
     font-variant-numeric: tabular-nums;
   }
-  .widget-calendar th { color: rgba(255,255,255,0.55); font-weight: 600; }
-  .widget-calendar td.dim { color: rgba(255,255,255,0.30); }
+  .widget-calendar th { color: var(--theme-fg-muted); font-weight: 600; }
+  .widget-calendar td.dim { opacity: 0.32; }
   .widget-calendar td.today {
     background: rgba(106,176,255,0.30);
-    border-radius: 4px;
+    background: color-mix(in srgb, var(--theme-accent, #6ab0ff) 32%, transparent);
+    border-radius: 6px;
     font-weight: 700;
   }
   .widget-calendar.tinted td.today {
@@ -1112,7 +1147,7 @@
   }
 
   /* ── Weather widget (v2.3.3-beta redesign) ── */
-  .widget-weather .widget-body { display: flex; flex-direction: column; gap: 4px; }
+  .widget-weather .widget-body { display: flex; flex-direction: column; gap: 2px; }
   .widget-weather .wx-head {
     display: grid;
     grid-template-columns: auto 1fr auto;
@@ -1121,35 +1156,37 @@
   }
   .widget-weather .wx-icon {
     width: 40px; height: 40px;
-    flex: 0 0 40px;
+    width: clamp(32px, 26cqh, 72px); height: clamp(32px, 26cqh, 72px);
+    flex: 0 0 auto;
     opacity: 0.92;
-    color: rgba(255,255,255,0.92);
+    
   }
   .widget-weather .wx-icon svg { width: 100%; height: 100%; display: block; }
   .widget-weather .wx-head-text { min-width: 0; }
   .widget-weather .wx-loc {
-    font-size: 12px; color: rgba(255,255,255,0.75);
+    font-size: var(--w-fs-body); color: var(--theme-fg-muted);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .widget-weather .wx-cond {
-    font-size: 13px; opacity: 0.88;
+    font-size: var(--w-fs-body); opacity: 0.88;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .widget-weather .wx-temp {
-    font-size: calc(clamp(28px, 40%, 56px) * var(--w-scale, 1));
+    font-size: calc(28px * var(--w-scale, 1));
+    font-size: min(calc(clamp(28px, 26cqh, 72px) * var(--w-scale, 1)), 19cqw);
     font-weight: 300; letter-spacing: -0.02em; line-height: 1;
     text-align: right;
   }
   .widget-weather.tinted .wx-temp { color: var(--w-tint, #fff); }
   .widget-weather .wx-feel {
-    font-size: 11.5px; opacity: 0.62;
+    font-size: var(--w-fs-label); opacity: 0.62;
     margin-top: 2px;
   }
   .widget-weather .wx-stats {
     display: flex; flex-direction: column;
     gap: 3px;
-    margin-top: 6px;
-    font-size: 11.5px;
+    margin-top: 4px;
+    font-size: var(--w-fs-label);
   }
   .widget-weather .wx-hilo {
     display: flex; gap: 14px;
@@ -1158,13 +1195,13 @@
   .widget-weather .wx-hi, .widget-weather .wx-lo {
     display: inline-flex; align-items: center; gap: 2px;
   }
-  .widget-weather .wx-arrow { font-size: 11px; opacity: 0.7; margin-right: 1px; }
+  .widget-weather .wx-arrow { font-size: 0.9em; opacity: 0.7; margin-right: 1px; }
   .widget-weather .wx-extras {
     display: flex; gap: 10px; flex-wrap: wrap;
     opacity: 0.78;
   }
   .widget-weather .wx-extras > span { white-space: nowrap; }
-  .widget-weather .wx-foot { margin-top: auto; font-size: 10.5px; opacity: 0.5; padding-top: 4px; }
+  .widget-weather .wx-foot { margin-top: auto; font-size: var(--w-fs-caption); opacity: 0.5; padding-top: 4px; }
 
   /* v2.3.4-beta: Weather widget — "compact" skin. One-line icon +
      temp at the top, location + condition combined on the next line.
@@ -1176,17 +1213,19 @@
     display: flex; align-items: center; gap: 8px;
   }
   .widget-weather.widget-skin-compact .wx-icon {
-    width: 32px; height: 32px; flex: 0 0 32px;
-    color: rgba(255,255,255,0.92);
+    width: 32px; height: 32px; flex: 0 0 auto;
+    width: clamp(28px, 32cqh, 56px); height: clamp(28px, 32cqh, 56px);
+    
   }
   .widget-weather.widget-skin-compact .wx-icon svg { width: 100%; height: 100%; display: block; }
   .widget-weather.widget-skin-compact .wx-compact-temp {
-    font-size: calc(clamp(22px, 30%, 40px) * var(--w-scale, 1));
+    font-size: calc(26px * var(--w-scale, 1));
+    font-size: min(calc(clamp(22px, 32cqh, 56px) * var(--w-scale, 1)), 24cqw);
     font-weight: 300; letter-spacing: -0.02em; line-height: 1;
   }
   .widget-weather.widget-skin-compact.tinted .wx-compact-temp { color: var(--w-tint, #fff); }
   .widget-weather.widget-skin-compact .wx-compact-loc {
-    font-size: 12px; opacity: 0.78;
+    font-size: var(--w-fs-body); opacity: 0.78;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 
@@ -1203,8 +1242,8 @@
   }
   .widget-weather.widget-skin-hexagon .wx-hex {
     width: 130px; aspect-ratio: 1 / 1;
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.18);
+    background: var(--theme-bg-clear);
+    border: 1px solid var(--theme-border);
     clip-path: polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0 50%);
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
@@ -1213,7 +1252,7 @@
   }
   .widget-weather.widget-skin-hexagon .wx-icon {
     width: 32px; height: 32px;
-    color: rgba(255,255,255,0.92);
+    
   }
   .widget-weather.widget-skin-hexagon .wx-icon svg { width: 100%; height: 100%; display: block; }
   .widget-weather.widget-skin-hexagon .wx-hex-temp {
@@ -1221,15 +1260,15 @@
   }
   .widget-weather.widget-skin-hexagon.tinted .wx-hex-temp { color: var(--w-tint, #fff); }
   .widget-weather.widget-skin-hexagon .wx-hex-cond {
-    font-size: 11px; opacity: 0.78; text-transform: uppercase; letter-spacing: 0.06em;
+    font-size: var(--w-fs-label); opacity: 0.78; text-transform: uppercase; letter-spacing: 0.06em;
   }
   .widget-weather.widget-skin-hexagon .wx-hex-extras {
     display: flex; gap: 10px; justify-content: center;
-    font-size: 11px; opacity: 0.78; flex-wrap: wrap;
+    font-size: var(--w-fs-label); opacity: 0.78; flex-wrap: wrap;
   }
   .widget-weather.widget-skin-hexagon .wx-hex-extras > span { white-space: nowrap; }
   .widget-weather.widget-skin-hexagon .wx-foot {
-    margin-top: auto; font-size: 10.5px; opacity: 0.5; padding-top: 4px;
+    margin-top: auto; font-size: var(--w-fs-caption); opacity: 0.5; padding-top: 4px;
     text-align: center;
   }
 
@@ -1238,17 +1277,16 @@
     background: rgba(255, 232, 110, 0.85) !important;
     color: #2a2410 !important;
     text-shadow: none !important;
-    padding: 10px !important;
     border: 1px solid rgba(0,0,0,0.18) !important;
-    border-radius: 4px;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+    border-radius: var(--widget-tile-radius);
+    box-shadow: var(--widget-tile-shadow);
   }
   .widget-sticky-note.color-blue   { background: rgba(150, 200, 255, 0.88) !important; }
   .widget-sticky-note.color-pink   { background: rgba(255, 175, 215, 0.88) !important; }
   .widget-sticky-note.color-green  { background: rgba(170, 230, 160, 0.88) !important; }
   .widget-sticky-note .sticky-body {
     width: 100%; height: 100%;
-    font-size: 14px; line-height: 1.4;
+    font-size: calc(var(--w-fs-lead) * var(--w-scale, 1)); line-height: 1.4;
     outline: none;
     white-space: pre-wrap;
     word-break: break-word;
@@ -1264,12 +1302,14 @@
     display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px;
   }
   .widget-countdown .cd-label {
-    font-size: 11px; opacity: 0.75; letter-spacing: 0.08em; text-transform: uppercase;
+    font-size: var(--w-fs-label); opacity: 0.75; letter-spacing: 0.06em; text-transform: uppercase;
     text-align: center;
   }
   .widget-countdown .cd-time {
     font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-    font-size: calc(clamp(20px, 26%, 48px) * var(--w-scale, 1));
+    font-size: calc(26px * var(--w-scale, 1));
+    font-size: min(calc(clamp(20px, 30cqh, 80px) * var(--w-scale, 1)), 13.5cqw);
+    line-height: 1.1;
     font-weight: 600;
     letter-spacing: 0.03em;
     text-align: center;
@@ -1278,44 +1318,47 @@
   .widget-countdown.tinted .cd-time { color: var(--w-tint, #fff); }
 
   /* ── Picture-frame widget ── */
-  .widget-picture-frame { padding: 0 !important; overflow: hidden; }
-  .widget-picture-frame.rounded { border-radius: 12px; }
+  .widget-picture-frame { padding: 0; }
+  .widget-picture-frame.with-header, .widget-audio-spectrum.with-header {
+    padding: var(--widget-tile-padding);
+  }
+  .widget-picture-frame.rounded { border-radius: var(--widget-tile-radius); }
   .widget-picture-frame .pic-img { width: 100%; height: 100%; display: block; }
   .widget-picture-frame .pic-placeholder {
     width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
     background: linear-gradient(135deg, #1a2438, #0a0a14);
     color: rgba(255,255,255,0.55);
-    font-size: 12px; padding: 10px; text-align: center;
+    font-size: var(--w-fs-body); padding: var(--widget-tile-padding); text-align: center;
+    box-sizing: border-box;
   }
 
   /* ── Quote widget ── */
-  .widget-quote { padding: 14px !important; }
   .widget-quote .widget-body { display: flex; flex-direction: column; justify-content: center; }
 
   /* ── RSS widget ── */
-  .widget-rss { padding: 10px 12px !important; }
   .widget-rss .widget-body {
     display: flex; flex-direction: column;
     gap: 4px;
   }
   .widget-rss .rss-head {
-    font-size: 11px; font-weight: 600;
+    font-size: var(--w-fs-label); font-weight: 600;
     text-transform: uppercase; letter-spacing: 0.06em;
     opacity: 0.8; padding-bottom: 4px;
-    border-bottom: 1px solid rgba(255,255,255,0.10);
+    border-bottom: 1px solid var(--theme-border);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
+  .widget-rss .rss-head:empty { display: none; }
   .widget-rss.tinted .rss-head { color: var(--w-tint, rgba(255,255,255,0.85)); }
   .widget-rss .rss-list {
     list-style: none; margin: 0; padding: 0;
     overflow-y: auto;
     flex: 1 1 auto; min-height: 0;
-    font-size: calc(clamp(11px, 12%, 14px) * var(--w-scale, 1));
+    font-size: calc(var(--w-fs-body) * var(--w-scale, 1));
     line-height: 1.35;
   }
   .widget-rss .rss-item {
     padding: 4px 0;
-    border-bottom: 1px solid rgba(255,255,255,0.04);
+    border-bottom: 1px solid var(--theme-bg-clear);
   }
   .widget-rss .rss-item:last-child { border-bottom: none; }
   .widget-rss .rss-title {
@@ -1326,32 +1369,29 @@
   }
   .widget-rss .rss-date {
     display: block;
-    font-size: 10px; opacity: 0.5;
+    font-size: var(--w-fs-caption); opacity: 0.5;
     margin-top: 2px;
   }
   .widget-rss .rss-foot {
-    font-size: 10px; opacity: 0.5;
+    font-size: var(--w-fs-caption); opacity: 0.5;
     text-align: right;
   }
   .widget-rss .rss-foot.err { color: #f88; opacity: 0.85; }
   .widget-quote .q-text {
-    font-size: calc(clamp(13px, 14%, 18px) * var(--w-scale, 1));
+    font-size: calc(14px * var(--w-scale, 1));
+    font-size: calc(clamp(13px, 9cqh, 22px) * var(--w-scale, 1));
     font-style: italic;
     line-height: 1.4;
     margin-bottom: 6px;
   }
-  .widget-quote .q-author { font-size: 11px; opacity: 0.7; text-align: right; }
+  .widget-quote .q-author { font-size: var(--w-fs-label); opacity: 0.7; text-align: right; }
   .widget-quote.tinted .q-author { color: var(--w-tint, rgba(255,255,255,0.85)); }
-  .widget-quote .q-foot { font-size: 10px; opacity: 0.45; text-align: right; margin-top: 4px; }
+  .widget-quote .q-foot { font-size: var(--w-fs-caption); opacity: 0.45; text-align: right; margin-top: 4px; }
 
   /* ── System-stat widgets (CPU / RAM / Net) + Hardware sensor —
         sparkline + label. Hardware sensor was originally on the
         generic .widget style; rolled into the same rule block in
         v1.1 so all four meter widgets visually match. */
-  .widget-cpu-meter, .widget-ram-meter, .widget-net-graph,
-  .widget-hardware-sensor {
-    padding: 10px !important;
-  }
   .widget-cpu-meter .widget-body,
   .widget-ram-meter .widget-body,
   .widget-net-graph .widget-body,
@@ -1369,16 +1409,14 @@
        value row), so a single label child is what's actually being
        laid out. */
     display: flex; justify-content: var(--w-justify, flex-start); align-items: baseline;
-    font-size: 11px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.06em;
+    font-size: var(--w-fs-label); opacity: 0.7; text-transform: uppercase; letter-spacing: 0.06em;
   }
   .widget-cpu-meter .stat-value,
   .widget-ram-meter .stat-value,
   .widget-hardware-sensor .stat-value {
     font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-    /* clamp gives a viewport-relative base size; multiplying by
-       --w-scale lets the universal "Text size" option grow / shrink
-       the value text without breaking the responsive sizing. */
-    font-size: calc(clamp(22px, 28%, 48px) * var(--w-scale, 1));
+    font-size: calc(28px * var(--w-scale, 1));
+    font-size: min(calc(clamp(22px, 27cqh, 72px) * var(--w-scale, 1)), 26cqw);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     line-height: 1;
@@ -1413,7 +1451,7 @@
   .widget-ram-meter canvas,
   .widget-net-graph canvas,
   .widget-hardware-sensor canvas {
-    width: 100%; flex: 1 1 auto; min-height: 30px; display: block;
+    width: 100%; flex: 1 1 auto; min-height: 12px; display: block;
   }
   /* ── v2.6.0: sensor skins (ring / bar / graph) ─────────────────────
      Colour comes from --sg-c: the widget theme accent, or the glow tint
@@ -1428,7 +1466,7 @@
     flex: 1 1 auto; min-height: 0; width: 100%; display: block;
     overflow: visible;
   }
-  .sg-track { fill: none; stroke: rgba(255,255,255,0.10); stroke-width: 9; }
+  .sg-track { fill: none; stroke: var(--theme-border); stroke-width: 9; }
   .sg-arc   { fill: none; stroke-width: 9; stroke-linecap: round; }
   .sg-stop-a { stop-color: var(--sg-c); stop-opacity: 0.45; }
   .sg-stop-b { stop-color: var(--sg-c); stop-opacity: 1; }
@@ -1449,7 +1487,7 @@
   }
   .sg-bar i {
     flex: 1 1 0; border-radius: 2px; transform: skewX(-24deg);
-    background: rgba(255,255,255,0.09);
+    background: var(--theme-border);
   }
   .sg-bar i.on {
     background: var(--sg-c);
@@ -1463,31 +1501,28 @@
   .widget .sg-graph { width: 100%; flex: 1 1 auto; min-height: 30px; display: block; }
   .sg-axis {
     display: flex; justify-content: space-between;
-    padding-left: 22px; font-size: 9px; opacity: 0.45; margin-top: 2px;
+    padding-left: 22px; font-size: var(--w-fs-caption); opacity: 0.45; margin-top: 2px;
   }
   .widget-net-graph .stat-pair {
     display: flex; gap: 12px; justify-content: space-between;
     font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-    font-size: calc(clamp(11px, 13%, 16px) * var(--w-scale, 1));
+    font-size: calc(var(--w-fs-body) * var(--w-scale, 1));
     margin: 4px 0 6px;
   }
   .widget-net-graph .stat-pair > div { display: flex; flex-direction: column; line-height: 1.1; }
-  .widget-net-graph .stat-pair .lbl { font-size: 10px; opacity: 0.6; }
+  .widget-net-graph .stat-pair .lbl { font-size: var(--w-fs-caption); opacity: 0.6; }
   .widget-net-graph .stat-pair .up   .val { color: #ff9a55; }
   .widget-net-graph .stat-pair .down .val { color: #6ab0ff; }
   .widget-net-graph.tinted .stat-pair .up   .val,
   .widget-net-graph.tinted .stat-pair .down .val { color: var(--w-tint, #fff); }
 
   /* ── Audio-spectrum widget — bar visualizer from Lively's audio API ── */
-  .widget-audio-spectrum { padding: 0 !important; }
+  .widget-audio-spectrum { padding: 0; }
   .widget-audio-spectrum canvas {
     width: 100%; height: 100%; display: block;
   }
 
   /* ── Now-playing widget — title + artist + progress bar ── */
-  .widget-now-playing {
-    padding: 10px 14px !important;
-  }
   .widget-now-playing .widget-body {
     display: flex; flex-direction: column;
     justify-content: center;
@@ -1495,24 +1530,27 @@
   }
   .widget-now-playing.np-empty .np-title { opacity: 0.4; }
   .widget-now-playing .np-title {
-    font-size: 14px; font-weight: 600;
+    font-size: calc(15px * var(--w-scale, 1));
+    font-size: calc(clamp(14px, 23cqh, 28px) * var(--w-scale, 1)); font-weight: 600;
+    line-height: 1.25;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     transition: opacity 0.2s;
   }
   .widget-now-playing .np-artist {
-    font-size: 11px; opacity: 0.65;
+    font-size: calc(12px * var(--w-scale, 1));
+    font-size: calc(clamp(11px, 16cqh, 18px) * var(--w-scale, 1)); opacity: 0.65;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .widget-now-playing .np-progress {
     margin-top: 6px;
     height: 3px;
-    background: rgba(255,255,255,0.18);
+    background: var(--theme-border);
     border-radius: 2px;
     overflow: hidden;
   }
   .widget-now-playing .np-bar {
     height: 100%;
-    background: rgba(255,255,255,0.85);
+    background: currentColor;
     width: 0%;
     transition: width 0.3s linear, background 0.2s;
   }
@@ -1862,10 +1900,19 @@ function _startDiagReporting() {
   }, 60000);
 }
 
+// Lively and Wallpaper Engine load this page from their own folder, so the
+// bridge is the fixed default there. When a bridge serves the page itself
+// (/wallpaper/, used by the live preview and by test instances), talk to
+// that one: it may run on another port.
+const BRIDGE_HOST = (location.protocol === "http:" &&
+                     location.hostname === "127.0.0.1" && location.port &&
+                     String(location.pathname).startsWith("/wallpaper"))
+  ? "127.0.0.1:" + location.port : "127.0.0.1:17320";
+
 function wsUrl() {
   // v2.4.22: the Configurator's live preview identifies itself, so the
   // bridge does not count it as a wallpaper page.
-  return "ws://127.0.0.1:17320/?screen=" + SCREEN_INDEX +
+  return "ws://" + BRIDGE_HOST + "/?screen=" + SCREEN_INDEX +
          (PREVIEW_MODE ? "&role=preview" : "");
 }
 // v1.2.14: exponential backoff so a downed bridge doesn't get
@@ -2635,7 +2682,7 @@ let urlOverride = "";
 //     way but uses the same path for symmetry.
 //   - Relative paths (e.g. "images/foo.png") stay as-is so they resolve
 //     against the wallpaper folder itself (same origin as the page).
-const IMAGE_PROXY = "http://127.0.0.1:17320/image?path=";
+const IMAGE_PROXY = "http://" + BRIDGE_HOST + "/image?path=";
 
 function normalizeImagePath(p) {
   if (!p) return "";
@@ -3751,7 +3798,7 @@ setInterval(() => {
 function openWidgetInConfigurator(rec) {
   const id = rec.el && rec.el.dataset && rec.el.dataset.id;
   if (!id) return;
-  const url = "http://127.0.0.1:17320/configurator"
+  const url = "http://" + BRIDGE_HOST + "/configurator"
             + "?editWidget=" + encodeURIComponent(id)
             + "&editScreen=" + encodeURIComponent(SCREEN_INDEX);
   try {
@@ -3918,7 +3965,7 @@ const WIDGET_REGISTRY = {
         '<line class="hand-h" x1="50" y1="50" x2="50" y2="28"/>' +
         '<line class="hand-m" x1="50" y1="50" x2="50" y2="18"/>' +
         '<line class="hand-s" x1="50" y1="50" x2="50" y2="14"/>' +
-        '<circle cx="50" cy="50" r="2" fill="#fff"/>' +
+        '<circle cx="50" cy="50" r="2" fill="currentColor"/>' +
       '</svg>' +
       '<div class="digital" style="display:none; text-align:center;">' +
         '<div class="digital-time">--:--</div>' +
@@ -3947,6 +3994,7 @@ const WIDGET_REGISTRY = {
         const mm = String(now.getMinutes()).padStart(2, "0");
         const ss = String(now.getSeconds()).padStart(2, "0");
         const ampm = fmt24 ? "" : (now.getHours() < 12 ? " AM" : " PM");
+        digital.querySelector(".digital-time").classList.toggle("ampm", !fmt24);
         digital.querySelector(".digital-time").textContent = hh + ":" + mm + ":" + ss + ampm;
         digital.querySelector(".digital-date").textContent =
           now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
@@ -8305,13 +8353,17 @@ function drawAreaGraph(canvas, values, color, lo, hi) {
   ctx.font = "9px ui-sans-serif, system-ui, sans-serif";
   ctx.lineWidth = 1;
   ctx.setLineDash([3, 3]);
-  ctx.strokeStyle = "rgba(255,255,255,0.12)";
-  ctx.fillStyle = "rgba(255,255,255,0.45)";
+  // Grid and axis labels in the widget's own text colour, so they stay
+  // readable on a light theme.
+  ctx.strokeStyle = ctx.fillStyle = getComputedStyle(canvas).color || "#fff";
   for (const f of [0, 0.5, 1]) {
     const y = padT + gh - f * gh;
+    ctx.globalAlpha = 0.14;
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w, y); ctx.stroke();
+    ctx.globalAlpha = 0.5;
     ctx.fillText(_fmtAxis(lo + f * span), 0, Math.min(h - 1, y + 3));
   }
+  ctx.globalAlpha = 1;
   ctx.setLineDash([]);
   const pts = (values || []).slice(-SG_GRAPH_WINDOW);
   if (pts.length < 2) return;

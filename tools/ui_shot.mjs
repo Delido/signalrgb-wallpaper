@@ -114,5 +114,12 @@ const shot = await send("Page.captureScreenshot", { format: "png" });
 fs.writeFileSync(out, Buffer.from(shot.data, "base64"));
 console.log("screenshot:", path.resolve(out));
 console.log(logs.join("\n") || "(no console errors)");
+// Browser.close, not proc.kill(): on Windows the spawned msedge.exe hands
+// over to another process, so killing it left the real browser running,
+// still connected to the bridge as one more page.
+send("Browser.close");
+await sleep(1200);
 ws.close();
 proc.kill();
+try { fs.rmSync(prof, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
+process.exit(0);
