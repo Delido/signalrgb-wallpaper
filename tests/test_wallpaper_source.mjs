@@ -10,7 +10,7 @@
 //
 // Run: node tests/test_wallpaper_source.mjs
 
-import { bridgeSource } from "./sources.mjs";
+import { bridgeSource, pageSource } from "./sources.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -185,7 +185,7 @@ console.log("\nno effect claims to be Lively-only any more");
   // So the expected state is: no badges at all. This test fails if one
   // reappears without the picker's explainer hint coming back with it —
   // a lone badge with nothing explaining it is worse than none.
-  const cfg = readFileSync(join(repo, "wallpaper_bridge", "configurator.html"), "utf8");
+  const cfg = pageSource("configurator");
 
   const flagged = [...cfg.matchAll(/\{\s*value:\s*"([a-z-]+)"[\s\S]{0,260}?livelyOnly:\s*true/g)]
     .map((m) => m[1]);
@@ -458,7 +458,7 @@ console.log("\nthe grid renderer has exactly two modes");
         /barsCanvasCtx\.putImageData\(_gridImage, 0, 0\)/.test(src) &&
         !/_blitGridImage/.test(src));
 
-  const cfg = readFileSync(join(repo, "wallpaper_bridge", "configurator.html"), "utf8");
+  const cfg = pageSource("configurator");
   const opts = [...cfg.matchAll(/<option value="([a-z-]+)"[^>]*data-i18n="glow\.grid_renderer/g)]
     .map((m) => m[1]);
   check("the picker offers exactly canvas and dom",

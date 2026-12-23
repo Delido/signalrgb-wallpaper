@@ -23,3 +23,15 @@ export function screenSettings() {
     "print(json.dumps({k: dataclasses.asdict(v) for k, v in s.SCREEN_SETTINGS.items()}))";
   return JSON.parse(execFileSync(py, ["-c", code], { cwd: DIR, encoding: "utf8" }));
 }
+
+/** configurator.html or builder.html as one document again: its /ui/
+ *  styles and scripts put back inline, as one <style> and one <script>. */
+export function pageSource(name) {
+  const ui = (href) => read("ui", ...href.split("/"));
+  let html = read(name + ".html");
+  const css = [], js = [];
+  html = html.replace(/<link rel="stylesheet" href="\/ui\/([^"]+)">\n/g, (_, f) => (css.push(ui(f)), css.length === 1 ? "@CSS@\n" : ""));
+  html = html.replace(/<script src="\/ui\/([^"]+)"><\/script>\n/g, (_, f) => (js.push(ui(f)), js.length === 1 ? "@JS@\n" : ""));
+  return html.replace("@CSS@", () => `<style>\n${css.join("\n")}</style>`)
+    .replace("@JS@", () => `<script>\n"use strict";\n${js.join("\n").replaceAll('"use strict";\n', "")}</script>`);
+}

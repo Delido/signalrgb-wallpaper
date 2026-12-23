@@ -35,13 +35,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from harness import page_source  # noqa: E402
 from harness import app_module, bridge_source  # noqa: E402
 from harness import emit  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 BRIDGE = bridge_source()
 SCHEMA = app_module("schema")
-CONF = (REPO / "wallpaper_bridge" / "configurator.html").read_text(encoding="utf-8")
+CONF = page_source("configurator")
 
 passed = failed = 0
 

@@ -13,6 +13,7 @@
 // at what it actually paints. No browser, no dependencies: the presets
 // only ever touch a small, fixed slice of the 2D context.
 
+import { pageSource } from "./sources.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -20,7 +21,7 @@ import { dirname, join } from "node:path";
 const here = dirname(fileURLToPath(import.meta.url));
 export const repo = join(here, "..");
 
-export const CFG = readFileSync(join(repo, "wallpaper_bridge", "configurator.html"), "utf8");
+export const CFG = pageSource("configurator");
 export const WP = readFileSync(join(repo, "wallpaper_bridge", "wallpaper", "index.html"), "utf8");
 
 /** Every ambient preset the Configurator offers, minus "off". */

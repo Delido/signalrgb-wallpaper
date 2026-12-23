@@ -27,13 +27,14 @@
 //      1:1. If someone later makes --glow affect opacity, the wording
 //      becomes wrong again and these tests are how that gets caught.
 
+import { pageSource } from "./sources.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..");
-const CONF = readFileSync(join(REPO, "wallpaper_bridge", "configurator.html"), "utf8");
+const CONF = pageSource("configurator");
 const PAGE = readFileSync(join(REPO, "wallpaper_bridge", "wallpaper", "index.html"), "utf8");
 
 let pass = 0, fail = 0;

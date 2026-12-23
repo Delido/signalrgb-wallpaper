@@ -31,13 +31,13 @@
 // System, that is a real design question and the test should force it
 // to be answered rather than silently keeping the strip hidden.
 
+import { pageSource } from "./sources.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const HTML = readFileSync(
-  join(HERE, "..", "wallpaper_bridge", "configurator.html"), "utf8");
+const HTML = pageSource("configurator");
 
 let pass = 0, fail = 0;
 function check(label, ok, detail) {

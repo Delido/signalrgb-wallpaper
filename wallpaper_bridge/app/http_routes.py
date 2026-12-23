@@ -1707,8 +1707,11 @@ class HttpRoutes:
             tgt = target.split("?", 1)[0]
             if tgt in ("/wallpaper", "/wallpaper/"):
                 tgt = "/wallpaper/index.html"
-            if tgt.startswith("/wallpaper/"):
-                rel = tgt[len("/wallpaper/"):]
+            # /ui/ holds the scripts and styles of the Configurator and
+            # the Builder; same rules as the wallpaper's own files.
+            root = next((r for r in ("wallpaper", "ui") if tgt.startswith(f"/{r}/")), None)
+            if root:
+                rel = tgt[len(root) + 2:]
                 # Reject any path-traversal attempts. Allow only ASCII
                 # word chars + dot + slash + dash so we don't accidentally
                 # become a file-system browser.
@@ -1716,7 +1719,7 @@ class HttpRoutes:
                     http_error(writer, 400, "bad path")
                 else:
                     try:
-                        asset = _resource_path("wallpaper") / rel
+                        asset = _resource_path(root) / rel
                         if not asset.is_file():
                             http_error(writer, 404, "not found")
                         else:

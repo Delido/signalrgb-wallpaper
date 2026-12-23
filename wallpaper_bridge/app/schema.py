@@ -461,6 +461,10 @@ IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".ico"}
 # via the Builder / library never actually loaded on the wallpaper.
 VIDEO_EXTS = {".mp4", ".webm", ".mov", ".m4v", ".mkv"}
 SERVABLE_EXTS = IMAGE_EXTS | VIDEO_EXTS
+# The registry can map .js / .css to something else, and a stylesheet
+# with the wrong type is ignored by the browser.
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
 mimetypes.add_type("image/svg+xml", ".svg")
 mimetypes.add_type("image/webp",   ".webp")
 mimetypes.add_type("video/mp4",    ".m4v")

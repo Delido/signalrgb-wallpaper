@@ -67,10 +67,13 @@ const logs = [];
 ws.onmessage = (e) => {
   const m = JSON.parse(e.data);
   if (m.method === "Fetch.requestPaused") {
-    const body = fs.readFileSync(path.resolve(REPO, local)).toString("base64");
+    const asset = new URL(m.params.request.url).pathname;
+    const isUi = asset.startsWith("/ui/");
+    const body = fs.readFileSync(path.resolve(REPO, isUi ? "wallpaper_bridge" + asset : local)).toString("base64");
+    const type = !isUi ? "text/html" : asset.endsWith(".css") ? "text/css" : "text/javascript";
     ws.send(JSON.stringify({ id: 99999, method: "Fetch.fulfillRequest", params: {
       requestId: m.params.requestId, responseCode: 200,
-      responseHeaders: [{ name: "Content-Type", value: "text/html; charset=utf-8" }], body } }));
+      responseHeaders: [{ name: "Content-Type", value: type + "; charset=utf-8" }], body } }));
   }
   if (m.method === "Runtime.exceptionThrown") {
     const d = m.params.exceptionDetails;
@@ -91,7 +94,9 @@ await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceSc
 if (local && !args.bridge) {
   // Only the page document itself; "*/<page>*" would also catch
   // /wallpaper/glripple.js and serve it HTML.
-  await send("Fetch.enable", { patterns: [{ urlPattern: `*/${page}`, requestStage: "Request" }] });
+  await send("Fetch.enable", { patterns: [
+    { urlPattern: `*/${page}`, requestStage: "Request" },
+    { urlPattern: "*/ui/*", requestStage: "Request" }] });
 }
 // Skip first-run wizard and both tours.
 await send("Page.addScriptToEvaluateOnNewDocument", { source:

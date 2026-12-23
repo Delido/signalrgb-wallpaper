@@ -1,0 +1,1096 @@
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0; padding: 0; height: 100%;
+  background: var(--bg); color: var(--text);
+  font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  overflow: hidden;
+}
+
+header {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 14px;
+}
+header h1 { margin: 0; font-size: 17px; font-weight: 600; }
+header .sub { color: var(--text-dim); font-size: 12px; }
+header .spacer { flex: 1; }
+/* v2.2.0-beta wave 3: top-left header logo (matches Configurator). */
+header .brand-logo {
+  flex: 0 0 auto;
+  height: 28px;
+  width: auto;
+  margin-right: -4px;
+}
+/* ── Simple / Advanced mode toggle (v1.2.3) ── */
+.mode-pick {
+  display: inline-flex; align-items: center; gap: 0;
+  border: 1px solid var(--border); border-radius: 6px;
+  overflow: hidden;
+  font-size: 12px;
+}
+.mode-pick .mode-btn {
+  padding: 4px 12px;
+  background: transparent; color: var(--text-dim);
+  border: none; cursor: pointer;
+  font: inherit;
+}
+.mode-pick .mode-btn:hover { background: var(--panel-2); color: var(--text); }
+.mode-pick .mode-btn.active {
+  background: var(--accent-bg); color: #ffd7a8;
+}
+/* Simple-mode element visibility. Hide the brush tools, merge
+   workflow, history panel, and the canvas brush options that
+   don't apply to a "load → auto-cut → apply" flow. The Wall
+   section stays prominent because that's where SPAN lives. */
+body.simple-mode .tool-btn[data-tool="bounded"],
+body.simple-mode .tool-btn[data-tool="region"],
+body.simple-mode .tool-btn[data-tool="polygon"],
+body.simple-mode .tool-btn[data-tool="ellipse"],
+body.simple-mode .tool-btn[data-tool="crop"],
+body.simple-mode .tool-btn[data-tool="restore"],
+body.simple-mode .tool-btn[data-tool="erase"],
+body.simple-mode .tool-btn[data-tool="pattern"],
+body.simple-mode .tool-btn-divider,
+body.simple-mode details.merge-details,
+body.simple-mode .simple-hide {
+  display: none !important;
+}
+/* Surface the "Workflow" hint that walks first-time users through
+   the three Simple-mode steps. Hidden in Advanced mode (the
+   existing tool-options panel covers that audience). */
+.simple-workflow-hint {
+  display: none;
+  margin: 10px 0 14px;
+  padding: 10px 12px;
+  background: rgba(255, 157, 46, 0.08);
+  border: 1px solid #4a3420;
+  border-radius: 6px;
+  color: #e8dccd;
+  font-size: 12px; line-height: 1.5;
+}
+body.simple-mode .simple-workflow-hint { display: block; }
+.simple-workflow-hint ol {
+  margin: 6px 0 0 0; padding-left: 22px;
+}
+.simple-workflow-hint li { margin: 2px 0; }
+
+main {
+  display: grid;
+  /* v1.2.6: right panel widened 260 → 340 to fit the Monitor-Setup
+     rows + the wall tile preview without horizontal-scrolling at
+     common ultrawide tile aspect ratios. */
+  grid-template-columns: 54px 260px 1fr 340px;
+  height: calc(100vh - 50px);
+}
+
+/* ── Side panels (toolbox / tool-options / files) ─────────────────────── */
+.panel {
+  background: var(--panel);
+  overflow-y: auto;
+}
+.panel.left  { border-right: 1px solid var(--border); }
+.panel.right { border-left:  1px solid var(--border); }
+.panel section { margin-bottom: 16px; }
+.panel h2 {
+  margin: 0 0 6px 0; font-size: 11px; text-transform: uppercase;
+  color: var(--text-dim); letter-spacing: 0.07em; font-weight: 600;
+}
+.panel.padded { padding: 14px; }
+
+/* ── Vertical icon toolbox ────────────────────────────────────────────── */
+.toolbox { padding: 8px 6px; }
+.tool-btn {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 42px; margin-bottom: 4px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  cursor: pointer;
+  color: var(--text-dim);
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.tool-btn:hover { background: var(--panel-2); color: var(--text); }
+.tool-btn.active {
+  background: var(--accent-bg);
+  border-color: #b5651d;
+  color: #ffd7a8;
+}
+.tool-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+/* One-shot attention pulse used by the v1.2.3 Simple-mode "Try
+   Auto-Cut" nudge — three soft accent-bg pulses then settles back
+   to its idle look. Pulse animation only fires while the class is
+   present (added on first image load, removed after ~5s). */
+.tool-btn.pulse-once {
+  animation: builder-tool-pulse 1.6s ease-out 3;
+}
+@keyframes builder-tool-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 157, 46, 0.0); }
+  50%      { box-shadow: 0 0 0 6px rgba(255, 157, 46, 0.35); }
+}
+.tool-btn svg {
+  width: 22px; height: 22px;
+  stroke: currentColor; fill: none;
+  stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+}
+.tool-btn-divider { height: 1px; background: var(--border); margin: 6px 6px; }
+
+/* ── Tool-options panel ───────────────────────────────────────────────── */
+.tool-options-group { margin-bottom: 14px; }
+.tool-options-group.hidden { display: none; }
+.tool-options-group .row:first-child { margin-top: 0; }
+
+/* Round/square brush-shape selector — segmented buttons */
+.seg-row { display: flex; gap: 6px; margin-top: 6px; }
+.seg-row .seg {
+  flex: 1; padding: 6px 8px; border-radius: 5px;
+  background: var(--panel-2); color: var(--text-dim);
+  border: 1px solid var(--border); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font: inherit;
+}
+.seg-row .seg:hover { color: var(--text); }
+.seg-row .seg.active {
+  background: var(--accent-bg); border-color: #b5651d; color: #ffd7a8;
+}
+.seg-row .seg svg {
+  width: 14px; height: 14px;
+  stroke: currentColor; fill: none; stroke-width: 1.6;
+}
+
+/* Merge-slot drop zone — picks up dragover state */
+.merge-slot { padding: 8px; border: 1px dashed transparent; border-radius: 6px;
+              transition: border-color 0.15s, background 0.15s; }
+.merge-slot.dragover { border-color: var(--accent); background: #1a2438; }
+.merge-slot .stat { margin-top: 5px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 7px 11px;
+  background: var(--panel-2); color: var(--text);
+  border: 1px solid var(--border); border-radius: 6px;
+  font: inherit; cursor: pointer; user-select: none;
+  transition: background 0.15s, border-color 0.15s;
+  line-height: 1.2;
+}
+.btn:hover { background: #2c323d; }
+.btn:active { transform: translateY(1px); }
+.btn.primary,
+.btn-primary { background: var(--accent-bg); border-color: #b5651d; color: #ffd7a8; }
+.btn.primary:hover,
+.btn-primary:hover { background: var(--accent-bg-hover); }
+.btn.danger { color: var(--danger); border-color: #5a2a2a; background: #2a1a1c; }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+.btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* v1.2.13: shared modal styles for the inline span-split dialog (and
+   any future Builder modal). Mirror of the Configurator's modal-
+   backdrop / modal classes so JS using the same markup centres the
+   dialog instead of stacking it at the bottom of the page. */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(0, 0, 0, 0.55);
+  display: none; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.modal-backdrop.on { display: flex; }
+.modal {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+  max-width: 520px; width: 100%;
+}
+.modal header {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel-2);
+  border-radius: 10px 10px 0 0;
+}
+.modal header h2 { margin: 0; font-size: 14px; font-weight: 600; }
+.modal .body { padding: 16px; }
+.modal .actions {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: flex-end; gap: 6px;
+}
+/* `min-width: 0` lets a button shrink below its intrinsic text width
+   so long localised labels (e.g. "Alle Änderungen zurücksetzen" in
+   the narrow Tools panel) wrap to a second line instead of clipping
+   past the panel boundary. */
+.btn-row .btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+}
+.btn-icon { padding: 6px 9px; }
+
+input[type="file"] { display: none; }
+
+.row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.row label { flex: 0 0 78px; color: var(--text-dim); }
+/* v1.2.3: min-width:0 lets the range slider shrink below its
+   intrinsic ~129px min-width. Without it, the label + slider + value
+   row overflowed the 260px tool-options panel and forced a
+   horizontal scrollbar (the value behind "Tolerance" was the
+   visible symptom). */
+.row input[type=range] { flex: 1 1 0; min-width: 0; accent-color: var(--accent); }
+.row .val {
+  flex: 0 0 30px; text-align: right; font-variant-numeric: tabular-nums;
+}
+.row select {
+  flex: 1 1 0; min-width: 0; padding: 5px 7px; border-radius: 4px;
+  background: var(--panel-2); color: var(--text);
+  border: 1px solid var(--border); font: inherit;
+}
+/* Belt-and-braces: the tool-options column never shows a horizontal
+   scrollbar; vertical only. */
+#tool-options-panel { overflow-x: hidden; }
+
+.check-row { display: flex; align-items: center; gap: 7px; margin-top: 6px; }
+.check-row input { accent-color: var(--accent); }
+.check-row label { color: var(--text-dim); }
+
+.hint {
+  background: #1a2230; border: 1px solid #2a3a52; border-radius: 5px;
+  padding: 8px 10px; font-size: 12px; color: #b8c3d3; line-height: 1.45;
+}
+
+.stat { font-size: 11.5px; color: var(--text-dim); margin-top: 5px; }
+.stat strong { color: var(--text); }
+.stat.good { color: #9bd49a; }
+.stat.bad  { color: var(--danger); }
+
+.history {
+  font-size: 11.5px; color: var(--text-dim);
+  margin-top: 5px; max-height: 100px; overflow-y: auto;
+}
+.history-item {
+  display: flex; align-items: center; gap: 5px;
+  padding: 2px 4px; border-radius: 3px;
+}
+.history-item .swatch {
+  width: 12px; height: 12px; border-radius: 2px; border: 1px solid #555;
+}
+.history-item .label { font-variant-numeric: tabular-nums; }
+
+/* ── Canvas area ────────────────────────────────────────────────────── */
+.canvas-area {
+  position: relative;
+  display: flex; flex-direction: column;
+  /* Without min-width:0, this grid item defaults to min-width:auto,
+     which lets its min-content (the full-size canvas) push the 1fr
+     grid column wider than the viewport. The body's overflow:hidden
+     then clips the excess, and canvas-scroll's overflow:auto never
+     sees any overflow to scroll — its parent cell already grew to
+     fit. min-width:0 forces this cell to honour the 1fr width. */
+  min-width: 0;
+  min-height: 0;
+  background:
+    repeating-conic-gradient(#1d2128 0% 25%, #14171c 0% 50%) 50% / 24px 24px;
+}
+.canvas-toolbar {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  display: flex; align-items: center; gap: 6px;
+}
+.canvas-toolbar .spacer { flex: 1; }
+.canvas-toolbar .zoom-display {
+  font-variant-numeric: tabular-nums; min-width: 48px; text-align: center;
+  color: var(--text-dim);
+}
+
+.canvas-scroll {
+  flex: 1 1 auto;
+  overflow: auto;
+  position: relative;
+  padding: 24px;
+  /* The well-known "centered but scrollable" pattern: a flex container
+     with `margin: auto` on the single flex child. When the child fits,
+     auto margins absorb the spare space (centred). When the child
+     overflows, auto margins resolve to 0 and the parent's overflow:auto
+     gives you proper scrollbars in both axes. */
+  display: flex;
+  /* Critical: without min-width:0/min-height:0 the flex item's default
+     min-{width,height}:auto lets it grow to its content size, which
+     defeats the overflow:auto on the parent — scrollbars never appear
+     because the container quietly expands instead of clipping. */
+  min-width: 0;
+  min-height: 0;
+}
+.canvas-scroll > * {
+  margin: auto;
+  /* `flex: 0 0 auto` keeps the canvas-host at its natural size
+     (= canvas CSS size). Without it, the default flex-shrink:1 lets
+     the flex layout compress canvas-host to fit the container — the
+     big canvas inside then overflows canvas-host visually, but
+     canvas-host's box itself still fits the parent, so the parent's
+     overflow:auto never triggers a scrollbar. */
+  flex: 0 0 auto;
+}
+.canvas-host {
+  position: relative;
+  line-height: 0; /* eliminate inline-img baseline gap */
+  /* Create a stacking context so ::before with z-index:-1 sits
+     behind the canvas content but doesn't escape behind the host. */
+  isolation: isolate;
+}
+/* Animated RGB layer behind the canvas. When .glow-preview is on we
+   swap the canvas's checkerboard background for transparent so the
+   gradient bleeds through cut-out pixels — a live mock of how the
+   SignalRGB glow will paint through the eventual transparency. */
+.canvas-host::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* Sits behind canvas + tool overlays. `isolation: isolate` on
+     .canvas-host scopes the negative z-index to this stacking
+     context so it doesn't escape behind the host's own background. */
+  z-index: -1;
+  background: linear-gradient(45deg,
+    #ff2d6e, #ffaa00, #ffe600, #00ff88, #00d4ff, #6c5cff, #ff2d6e);
+  background-size: 400% 400%;
+  filter: blur(8px) saturate(1.2);
+  border-radius: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+.canvas-host.glow-preview::before {
+  opacity: 1;
+  animation: canvasGlow 8s linear infinite;
+}
+.canvas-host.glow-preview canvas { background: transparent; }
+@keyframes canvasGlow {
+  0%   { background-position:   0% 50%; }
+  100% { background-position: 400% 50%; }
+}
+.canvas-host canvas {
+  background:
+    repeating-conic-gradient(#444 0% 25%, #888 0% 50%) 50% / 16px 16px;
+  image-rendering: pixelated;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  border-radius: 4px;
+  cursor: crosshair;
+  display: block;
+}
+.canvas-host canvas.tool-region { cursor: cell; }
+.canvas-host #selection-rect {
+  position: absolute;
+  border: 1px dashed #fff;
+  background: rgba(255, 157, 46, 0.18);
+  pointer-events: none;
+  display: none;
+}
+/* Persistent yellow rectangle that bounds where the "Click in region"
+   colour matcher applies. Shown while a region is active; survives
+   across clicks within the region. */
+.canvas-host #active-region {
+  position: absolute;
+  border: 1.5px dashed #ffd24c;
+  background: rgba(255, 210, 76, 0.10);
+  pointer-events: none;
+  display: none;
+}
+.canvas-host #active-region.on { display: block; }
+/* SVG overlay for polygon/ellipse editing — covers the rendered canvas
+   1:1. Mouse events pass through to the canvas unless they land on a
+   handle (which has pointer-events: auto). */
+.canvas-host #shape-overlay {
+  position: absolute;
+  left: 0; top: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  display: none;
+}
+.canvas-host #shape-overlay.active { display: block; }
+.canvas-host #shape-overlay .shape-fill {
+  fill: rgba(255, 157, 46, 0.18);
+  stroke: #fff;
+  stroke-dasharray: 4 4;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  /* Drag the shape body itself to translate the whole shape. Handles
+     (corners / midpoints) still get their own grab cursor via the
+     .handle rule below. */
+  pointer-events: auto;
+  cursor: move;
+}
+.canvas-host #shape-overlay .shape-fill.moving { cursor: grabbing; }
+.canvas-host #shape-overlay .handle {
+  fill: #ff9d2e;
+  stroke: #fff;
+  stroke-width: 1.5;
+  cursor: grab;
+  pointer-events: auto;
+  vector-effect: non-scaling-stroke;
+}
+.canvas-host #shape-overlay .handle:hover { fill: #8fc4ff; }
+.canvas-host #shape-overlay .handle.dragging { cursor: grabbing; fill: #fff; }
+
+/* Floating toolbar shown when a shape is mid-edit. Position:fixed so
+   the user never has to scroll to find Confirm/Cancel, regardless of
+   where their viewport is in the (potentially zoomed/scrolled) canvas. */
+.shape-toolbar {
+  position: fixed;
+  /* 60px clears the page header (~50px tall) and the canvas-toolbar
+     row below it without overlapping either. */
+  top: 60px; right: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: none;
+  align-items: center; gap: 10px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+  z-index: 60;
+  font-size: 12.5px;
+  max-width: calc(100vw - 24px);
+}
+.shape-toolbar.on { display: flex; }
+.shape-toolbar .label {
+  max-width: 460px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shape-toolbar .label { color: var(--text-dim); }
+.shape-toolbar .label strong { color: var(--text); }
+
+/* Live brush cursor — circle/square outline that follows the mouse
+   when the restore-brush tool is active, sized to the actual brush
+   radius (in canvas pixels, scaled by current zoom). */
+.canvas-host #brush-cursor {
+  position: absolute;
+  pointer-events: none;
+  border: 1.5px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.6);
+  transform: translate(-50%, -50%);
+  display: none;
+  z-index: 4;
+}
+.canvas-host #brush-cursor.shape-round  { border-radius: 50%; }
+.canvas-host #brush-cursor.shape-square { border-radius: 0; }
+/* Inner ring marking the hard-core radius — at hardness=100 it's the
+   same size as the outer ring (invisible); at lower hardness the gap
+   between rings is the soft-falloff band. */
+.canvas-host #brush-cursor::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px dashed rgba(255,255,255,0.45);
+  border-radius: inherit;
+  transform: scale(var(--hard-ratio, 1));
+  transform-origin: center;
+}
+.canvas-host #brush-cursor.on { display: block; }
+
+.canvas-host #split-line {
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 2px;
+  background: rgba(255, 200, 80, 0.9);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.5);
+  pointer-events: none;
+  display: none;
+}
+.canvas-host.split-preview #split-line { display: block; }
+
+.placeholder {
+  color: var(--text-dim);
+  text-align: center;
+  border: 2px dashed var(--border);
+  padding: 56px 76px;
+  border-radius: 12px;
+  background: rgba(0,0,0,0.2);
+}
+.placeholder strong { color: var(--text); display: block; margin-bottom: 6px; font-size: 15px; }
+
+.dragover .placeholder, .canvas-scroll.dragover { background-color: #1a2438; }
+
+/* Toast for transient status messages */
+#toast {
+  position: fixed; bottom: 20px; right: 20px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  padding: 10px 14px; border-radius: 6px;
+  font-size: 12.5px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  display: none; max-width: 380px;
+  z-index: 50;
+}
+#toast.good { border-color: #2f5a35; color: #b8efb8; }
+#toast.bad  { border-color: #6a2828; color: #ffb8b8; }
+
+/* Library picker dialog — full-screen overlay, centred grid of tiles. */
+#lib-dialog, #ref-pick-dialog {
+  position: fixed; inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: none; align-items: center; justify-content: center;
+  z-index: 200;
+}
+#lib-dialog.show, #ref-pick-dialog.show { display: flex; }
+/* v1.2.14: reference-image picker modal. Bigger card than the
+   library dialog because the user needs to actually see + click
+   colours in the image. */
+.ref-pick-card {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 12px 36px rgba(0,0,0,0.6);
+  padding: 16px;
+  width: min(85vw, 1100px);
+  max-height: 90vh;
+  display: flex; flex-direction: column;
+}
+.ref-pick-head {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 10px;
+}
+.ref-pick-head h2 { font-size: 14px; margin: 0; color: var(--text); flex: 0 0 auto; }
+.ref-pick-head .ref-pick-hover {
+  display: inline-flex; align-items: center; gap: 8px;
+  flex: 1 1 auto;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px; color: var(--text-dim);
+}
+.ref-pick-head .ref-pick-swatch {
+  width: 22px; height: 22px;
+  background: #000;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  display: inline-block;
+}
+.ref-pick-canvas-wrap {
+  flex: 1 1 auto;
+  overflow: auto;
+  background: #0c0e13;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 6px;
+  margin-bottom: 8px;
+}
+#ref-pick-canvas {
+  display: block;
+  max-width: 100%;
+  cursor: crosshair;
+  image-rendering: pixelated;
+}
+.lib-dialog-card {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 12px 36px rgba(0,0,0,0.6);
+  padding: 16px;
+  width: min(80vw, 720px);
+  max-height: 80vh;
+  display: flex; flex-direction: column;
+}
+.lib-dialog-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px;
+}
+.lib-dialog-head h2 { font-size: 14px; margin: 0; color: var(--text); }
+.lib-dialog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.lib-dialog-tile {
+  width: 100%; aspect-ratio: 16 / 9;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #0c0e13 center / cover no-repeat;
+  cursor: pointer; padding: 0;
+  position: relative;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.lib-dialog-tile:hover {
+  border-color: #b5651d; transform: translateY(-1px);
+}
+.lib-dialog-tile .label {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.65);
+  color: #ffd7a8;
+  font-size: 11px; padding: 2px 4px;
+  border-radius: 0 0 3px 3px;
+  text-align: center;
+  pointer-events: none;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.lib-dialog-empty {
+  color: var(--text-dim); font-size: 12.5px; font-style: italic;
+  padding: 24px 8px; text-align: center;
+}
+
+/* Monitor Wall — visual layout of N screens, drop image per slot. */
+.wall-canvas {
+  margin: 8px 0;
+  padding: 10px;
+  background: #0c0e13;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  min-height: 120px;
+  display: flex;
+  gap: 6px;
+  justify-content: flex-start;
+  align-items: center;
+}
+/* Horizontal row: never wrap — if the strip overflows the panel
+   width, scroll horizontally so the row stays a row. Previously
+   `flex-wrap: wrap` made horizontal layouts visually wrap to a
+   column on narrow panels (= worst of both worlds). */
+.wall-canvas:not(.layout-vertical):not(.layout-2x2):not(.layout-free) {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  justify-content: flex-start;
+}
+.wall-canvas.layout-2x2 {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.wall-canvas.layout-vertical {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+/* Free-form mode: drop the flex layout and let frames be positioned
+   absolutely. Workspace has a fixed visible height + light grid so
+   drag arrangements feel like placing items on a desk. */
+.wall-canvas.layout-free {
+  display: block;
+  position: relative;
+  height: 280px;
+  background:
+    linear-gradient(to right, #1a1d24 1px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(to bottom, #1a1d24 1px, transparent 1px) 0 0 / 20px 20px,
+    #0c0e13;
+  overflow: hidden;
+}
+.wall-canvas.layout-free .wall-frame {
+  position: absolute;
+  cursor: grab;
+}
+.wall-canvas.layout-free .wall-frame.dragging { cursor: grabbing; z-index: 2; }
+.wall-frame {
+  position: relative;
+  background: #1d2128 center / cover no-repeat;
+  border: 2px solid #2f3641;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px #0c0e13, 0 2px 6px rgba(0,0,0,0.5);
+  cursor: pointer;
+  flex: 0 0 auto;
+  overflow: hidden;
+  transition: border-color 0.12s, transform 0.12s;
+}
+.wall-frame:hover     { border-color: #b5651d; transform: translateY(-1px); }
+/* v1.2.14: visible focus ring for keyboard nav. Same accent colour
+   as the hover state but more saturated + offset so screen-reader /
+   keyboard users can see where Tab landed. */
+.wall-frame:focus-visible {
+  outline: 2px solid #ff9d2e;
+  outline-offset: 2px;
+  border-color: #ff9d2e;
+}
+.wall-frame.dragover  { border-color: #5b8fd1; background-color: #1a2438; }
+.wall-frame.loaded    { border-color: #3aa86d; box-shadow: inset 0 0 0 2px #0c0e13, 0 0 0 2px rgba(58,168,109,0.35), 0 2px 6px rgba(0,0,0,0.5); }
+.wall-frame.has-current { opacity: 0.92; }
+.wall-frame.empty     { border-style: dashed; }
+.wall-frame .label {
+  position: absolute; left: 4px; top: 4px;
+  background: rgba(0,0,0,0.75);
+  color: #ffd7a8;
+  font-size: 10px; padding: 2px 6px;
+  border-radius: 3px;
+  pointer-events: none;
+  line-height: 1.2;
+}
+.wall-frame .hint {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-dim);
+  font-size: 11px;
+  text-align: center;
+  padding: 4px;
+  pointer-events: none;
+}
+.wall-frame.loaded .hint { display: none; }
+.wall-frame.has-current .hint {
+  opacity: 0; transition: opacity 0.12s;
+}
+.wall-frame.has-current:hover .hint {
+  opacity: 1;
+  background: rgba(0,0,0,0.55);
+}
+
+/* Wall section is the primary nav now — give it a soft accent
+   border so users land on it before the secondary sections. */
+.wall-section { margin-bottom: 16px; }
+.wall-section > h2 { color: #ffd7a8; }
+
+/* Apply Wall is the climax of the Builder workflow — make it visibly
+   the primary action. Sized 1.1× normal buttons, full width, the
+   secondary row (Span / Clear) sits underneath at default height. */
+.wall-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.wall-apply-btn { width: 100%; padding: 10px 12px; font-size: 13.5px; font-weight: 500; }
+.wall-secondary-row { gap: 6px; }
+.wall-status:empty { display: none; }
+/* Staged-hint takes priority over the span suggestion — both share
+   the .hint base style, just different copy + tint. */
+.wall-staged-hint {
+  background: #1a2a1f;
+  border-color: #2a523a;
+  color: #c8e6d3;
+}
+
+/* Merge subsection collapses to a single summary line by default so
+   the primary Source → Wall → Output flow isn't crowded by the
+   advanced 2-image / 2×2 grid workflow. */
+details.merge-details {
+  margin: 14px 0;
+  padding: 0;
+  border-top: 1px dashed var(--border);
+  border-bottom: 1px dashed var(--border);
+}
+details.merge-details > summary {
+  cursor: pointer;
+  padding: 9px 2px;
+  color: var(--text-dim);
+  font-size: 13px;
+  font-weight: 500;
+  user-select: none;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+details.merge-details > summary::-webkit-details-marker { display: none; }
+details.merge-details > summary::before {
+  content: "▸";
+  display: inline-block;
+  width: 12px;
+  transition: transform 0.15s;
+  color: var(--text-dim);
+}
+details.merge-details[open] > summary::before { transform: rotate(90deg); }
+details.merge-details > summary:hover { color: var(--text); }
+details.merge-details[open] > summary { color: #ffd7a8; }
+
+/* v1.2.2: first-run tour. Same overlay + spotlight + tooltip
+   pattern as the Configurator tour; styles are duplicated here
+   so the Builder remains a self-contained page (no shared CSS
+   file). */
+.tour-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.65);
+  z-index: 9700;
+  display: none;
+}
+.tour-overlay.show { display: block; }
+.tour-spotlight {
+  position: fixed;
+  border: 2px solid #5b8fd1;
+  border-radius: 8px;
+  box-shadow: 0 0 0 9999px rgba(0,0,0,0.65);
+  pointer-events: none;
+  transition: left 0.25s, top 0.25s, width 0.25s, height 0.25s;
+  z-index: 9701;
+}
+.tour-tooltip {
+  position: fixed;
+  background: var(--panel-2);
+  border: 1px solid #5b8fd1;
+  border-radius: 8px;
+  padding: 14px 16px;
+  width: 340px;
+  z-index: 9702;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+}
+.tour-tooltip .tour-title {
+  font-size: 14px; font-weight: 600; margin-bottom: 6px;
+  color: #ffd7a8;
+}
+.tour-tooltip .tour-body {
+  font-size: 12.5px; line-height: 1.45; color: var(--text);
+}
+.tour-tooltip .tour-actions {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 10px;
+}
+.tour-tooltip .tour-progress {
+  flex: 1 1 auto; text-align: center;
+  font-size: 11px; color: var(--text-dim);
+}
+.tour-tooltip .tour-btn {
+  padding: 5px 12px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer; font: inherit; font-size: 12px;
+}
+.tour-tooltip .tour-btn.primary {
+  background: var(--accent-bg); color: #ffd7a8; border-color: #b5651d;
+}
+.tour-tooltip .tour-btn:hover { filter: brightness(1.15); }
+
+/* Per-frame action popup menu — File / Library / Canvas / Clear. */
+.wall-frame-menu {
+  position: fixed;
+  z-index: 100;
+  display: none;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  padding: 4px 0;
+  min-width: 200px;
+}
+.wall-frame-menu.show { display: block; }
+.wall-frame-menu button {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; text-align: left;
+  background: transparent;
+  color: var(--text);
+  border: none;
+  padding: 7px 14px;
+  font: inherit; font-size: 12.5px;
+  cursor: pointer;
+}
+.wall-frame-menu button:hover { background: rgba(255, 140, 30, 0.15); }
+.wall-frame-menu button:disabled { opacity: 0.35; cursor: not-allowed; }
+.wall-frame-menu button .icon {
+  width: 18px; display: inline-block; text-align: center;
+}
+
+/* ── v1.2.5: Monitor-Setup list ──
+   Per bridge-screen row showing the reported resolution + a mode
+   picker (single / 2 H span / 2 V span). Used at the top of the
+   Wall section so the user can declare "the 5120×1440 the bridge
+   sees is actually 2 monitors" before staging tiles. */
+.monitor-setup-list {
+  display: flex; flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+.monitor-setup-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+  padding: 6px 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+}
+.monitor-setup-row .ms-bridge {
+  flex: 0 0 auto;
+  color: var(--text-dim);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 11px;
+  min-width: 50px;
+}
+.monitor-setup-row .ms-res {
+  flex: 0 0 auto;
+  color: var(--text);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  min-width: 100px;
+}
+.monitor-setup-row select {
+  flex: 1 1 auto;
+  padding: 3px 6px; font-size: 12px;
+}
+.monitor-setup-row .ms-preview {
+  flex: 0 0 auto;
+  margin-left: auto;
+  display: inline-flex; gap: 2px;
+  padding: 2px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+.monitor-setup-row .ms-preview .ms-tile {
+  background: rgba(255, 157, 46, 0.45);
+  border-radius: 1px;
+}
+.monitor-setup-row .ms-orient-btn {
+  padding: 2px 6px;
+  font-size: 14px;
+  line-height: 1;
+  min-width: 26px;
+}
+/* v1.2.8: read-only summary chip — replaces the inline editor since
+   monitorSetup is bridge-owned and edited from the Configurator. */
+/* Own line below: the sidebar is too narrow for label, resolution,
+   summary and preview side by side, and the preview stuck out. */
+.monitor-setup-row .ms-summary {
+  order: 1;
+  flex: 1 1 100%;
+  font-size: 12px;
+  color: var(--text);
+  letter-spacing: 0.02em;
+}
+.ms-edit-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--accent);
+  text-decoration: none;
+}
+.ms-edit-link:hover { text-decoration: underline; }
+
+/* ── v1.2.4: Editing-Slot banner ──
+   Sits above the canvas toolbar while a wall slot is being edited
+   in place. Surfaces which slot is open + Save / Cancel CTAs so
+   the user can't lose their edits by accident. */
+.editing-slot-banner {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 14px;
+  background: linear-gradient(90deg,
+    rgba(255, 157, 46, 0.2),
+    rgba(255, 157, 46, 0.1));
+  border-bottom: 1px solid #b5651d;
+  font-size: 12.5px;
+}
+.editing-slot-banner .banner-label {
+  flex: 1 1 auto;
+  color: #cfe1ff;
+  font-weight: 500;
+}
+.editing-slot-banner .btn { padding: 5px 12px; font-size: 12px; }
+
+/* ═══════════════════════════════════════════════════════════════
+   v2.7.0-beta.2 · Builder in the Configurator's dashboard style
+   ───────────────────────────────────────────────────────────────
+   Same palette, top bar, cards, switches, sliders and fields as the
+   Configurator, so the two pages read as one app. Layout unchanged:
+   toolbox | options | canvas | files. Last in the sheet on purpose.
+   ═══════════════════════════════════════════════════════════════ */
+html, body {
+  font-family: Roboto, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  font-size: 13.5px;
+}
+/* Scoped to the page header: modals build their own <header>. */
+body > header {
+  height: 56px;
+  padding: 0 16px;
+  gap: 12px;
+  background: var(--bg);
+  border-bottom: 1px solid #1d1f24;
+}
+body > header h1 { font-size: 16px; font-weight: 500; }
+body > header .sub { font-size: 12px; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 36px; padding: 0 12px 0 8px;
+  border-radius: 8px;
+  color: var(--text); text-decoration: none;
+  font-size: 13px;
+}
+.back-link:hover { background: rgba(255, 255, 255, 0.06); }
+.back-link svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+main { height: calc(100vh - 56px); }
+
+.mode-pick {
+  gap: 4px; padding: 4px;
+  border: 0; border-radius: 10px;
+  background: #15161a;
+}
+.mode-pick .mode-btn { height: 30px; padding: 0 14px; border-radius: 7px; color: #c9ccd2; }
+.mode-pick .mode-btn.active { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+
+/* Toolbox = the sidebar strip. */
+.panel.toolbox { background: #18191d; border-right: 1px solid #24262c; }
+.tool-btn { height: 44px; border-radius: 8px; border: 0; }
+.tool-btn:hover { background: rgba(255, 255, 255, 0.05); }
+.tool-btn.active { background: var(--accent-bg); color: var(--accent); border: 0; }
+.tool-btn-divider { background: #24262c; }
+
+/* Option and file panels: page ground with sections as cards. */
+.panel.padded { background: var(--bg); padding: 12px; }
+.panel.left.padded { border-right: 1px solid #1d1f24; }
+.panel.right { border-left: 1px solid #1d1f24; }
+.panel.padded > section {
+  background: var(--panel);
+  border: 1px solid #25272d;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.panel h2 {
+  font-size: 15px; font-weight: 500;
+  text-transform: none; letter-spacing: 0;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+.canvas-area { background: #0b0c10; }
+
+/* Controls — same shapes as the Configurator's cards. */
+input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  width: 36px; height: 20px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  vertical-align: middle;
+  background-color: #3a3d45;
+  background-image: radial-gradient(circle, #e8e9ec 0 6.5px, transparent 7px);
+  background-repeat: no-repeat;
+  background-size: 18px 18px;
+  background-position: 1px 50%;
+  transition: background-position 0.15s, background-color 0.15s;
+}
+input[type="checkbox"]:checked {
+  background-color: var(--accent);
+  background-image: radial-gradient(circle, #fff 0 6.5px, transparent 7px);
+  background-position: 17px 50%;
+}
+input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="checkbox"]:disabled { opacity: 0.4; cursor: not-allowed; }
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: #3a3d45;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px; border-radius: 50%; border: 0;
+  background: var(--accent);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 16px; height: 16px; border-radius: 50%; border: 0;
+  background: var(--accent);
+}
+input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+.panel select,
+.panel input[type="text"],
+.panel input[type="number"],
+.panel textarea {
+  min-height: 34px;
+  padding: 5px 10px;
+  background: #15161a;
+  color: var(--text);
+  border: 1px solid transparent;
+  border-bottom-color: #3a3d45;
+  border-radius: 8px;
+  font: inherit;
+  outline: none;
+}
+.panel select:focus, .panel input:not([type="checkbox"]):not([type="range"]):focus,
+.panel textarea:focus { border-bottom-color: var(--accent); }
+.btn { border-radius: 8px; text-decoration: none; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #1a1006; font-weight: 600; }
+.btn.primary:hover { background: #ffb15a; }
+.hint { background: #1a1b20; border-color: var(--border); color: #b9bdc6; border-radius: 8px; }
+.simple-workflow-hint { background: #1a1b20; border-color: var(--border); color: #c9ccd2; border-radius: 10px; }

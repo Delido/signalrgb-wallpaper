@@ -131,6 +131,7 @@ try {
         --add-data "configurator.html;." `
         --add-data "help.html;." `
         --add-data "wallpaper;wallpaper" `
+        --add-data "ui;ui" `
         --distpath dist_bridge --workpath build_bridge `
         bridge.py
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed" }

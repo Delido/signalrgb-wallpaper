@@ -19,14 +19,14 @@
 // is usable — only that it is not dead on arrival, which is exactly the
 // failure mode structural tests are blind to.
 
+import { pageSource } from "./sources.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import vm from "node:vm";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const HTML = readFileSync(
-  join(HERE, "..", "wallpaper_bridge", "configurator.html"), "utf8");
+const HTML = pageSource("configurator");
 
 let pass = 0, fail = 0;
 function check(label, ok, detail) {

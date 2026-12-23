@@ -24,14 +24,12 @@ import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from harness import REPO_ROOT, Results, app_module, emit  # noqa: E402
+from harness import Results, app_module, emit, page_source  # noqa: E402
 
 S = app_module("schema")
 B = app_module("bridge_settings")
 R = S.SCREEN_SETTINGS
-CONF = "\n".join(p.read_text(encoding="utf-8") for p in
-                 [REPO_ROOT / "wallpaper_bridge" / "configurator.html",
-                  *sorted((REPO_ROOT / "wallpaper_bridge" / "ui").glob("configurator/*.js"))])
+CONF = page_source("configurator")
 
 
 def rules(r):

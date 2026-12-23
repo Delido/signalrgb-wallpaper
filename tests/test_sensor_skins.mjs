@@ -24,7 +24,7 @@
 //
 // Run: node tests/test_sensor_skins.mjs
 
-import { bridgeSource } from "./sources.mjs";
+import { bridgeSource, pageSource } from "./sources.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -32,7 +32,7 @@ import vm from "node:vm";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PAGE = readFileSync(join(ROOT, "wallpaper_bridge", "wallpaper", "index.html"), "utf8");
-const CONF = readFileSync(join(ROOT, "wallpaper_bridge", "configurator.html"), "utf8");
+const CONF = pageSource("configurator");
 const BRIDGE = bridgeSource();
 
 let pass = 0, fail = 0;

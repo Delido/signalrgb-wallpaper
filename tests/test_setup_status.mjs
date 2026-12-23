@@ -24,14 +24,14 @@
 // drift from the first, which is the exact failure the preset-parity
 // suite was written for.
 
-import { bridgeSource } from "./sources.mjs";
+import { bridgeSource, pageSource } from "./sources.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "..");
-const CFG = readFileSync(join(repo, "wallpaper_bridge", "configurator.html"), "utf8");
+const CFG = pageSource("configurator");
 
 const results = { passed: 0, failed: [] };
 function check(label, cond, detail = "") {

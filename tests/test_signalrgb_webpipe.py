@@ -44,6 +44,7 @@ import threading
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from harness import page_source  # noqa: E402
 from harness import app_module, bridge_source  # noqa: E402
 from harness import emit, load_bridge  # noqa: E402
 
@@ -719,7 +720,7 @@ def main():
           '"signalrgb_sensors_state": sig_state' in SRC)
 
     emit("\nConfigurator explains every state\n" + "=" * 68)
-    conf = (REPO / "wallpaper_bridge" / "configurator.html").read_text(encoding="utf-8")
+    conf = page_source("configurator")
     # The states are read from the poller's own source, so a state added
     # there without a sentence here fails -- the user would otherwise see
     # a raw i18n key exactly when something is wrong.

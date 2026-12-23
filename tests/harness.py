@@ -18,6 +18,7 @@ Two things about bridge.py make importing it awkward, both handled here:
 
 import asyncio
 import importlib.util
+import re
 import struct
 import sys
 from pathlib import Path
@@ -38,6 +39,14 @@ def bridge_source():
     # tests ast.parse() the result.
     return "\n\n".join(f.read_text(encoding="utf-8") for f in files) \
         .replace("from __future__ import annotations\n", "")
+
+
+def page_source(name):
+    """configurator / builder as one document again: the page, then its
+    /ui/ files in the order the page loads them."""
+    html = (BRIDGE_DIR / f"{name}.html").read_text(encoding="utf-8")
+    files = re.findall(r'(?:src|href)="/ui/([^"]+)"', html)
+    return "\n".join([html] + [(BRIDGE_DIR / "ui" / f).read_text(encoding="utf-8") for f in files])
 
 
 def app_module(name):

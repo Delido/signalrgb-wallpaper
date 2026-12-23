@@ -1,0 +1,19 @@
+/* Colours and sizes shared by the Configurator and the Builder. */
+:root {
+  /* v2.7.0-beta.1: dashboard-style dark palette. */
+  --bg: #111216;
+  --panel: #1c1d22;
+  --panel-2: #24262c;
+  --border: #2a2c33;
+  --text: #e8e9ec;
+  --text-dim: #9ea3ad;
+  --accent: #ff9d2e;
+  --accent-bg: #3a2414;
+  --accent-bg-hover: #4a2e18;
+  --good: #4caf50;
+  --danger: #ff7575;
+  /* v2.5.0: amber for "worth knowing", distinct from --danger which
+     means "something is broken". An out-of-date-but-working bundle
+     is the former. */
+  --warn: #e0a33e;
+}

@@ -1,0 +1,3220 @@
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; min-height: 100%;
+  background: var(--bg); color: var(--text);
+  font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+}
+header {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 22px;
+  display: flex; align-items: center; gap: 14px;
+}
+header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+header .spacer { flex: 1; }
+/* v2.2.0-beta wave 3: top-left header logo. Inline SVG mirrors the
+   tray-icon look (monitor + 5 RGB pads) so the Configurator carries
+   the app brand without a separate raster asset. */
+header .brand-logo {
+  flex: 0 0 auto;
+  height: 28px;
+  width: auto;
+  margin-right: -4px;
+}
+header .conn {
+  font-size: 12px; padding: 3px 9px;
+  border-radius: 999px; border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+header .conn.ok  { color: #9bd49a; border-color: #2f5a35; }
+header .conn.bad { color: var(--danger); border-color: #5a2a2a; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 7px 12px;
+  background: var(--panel-2); color: var(--text);
+  border: 1px solid var(--border); border-radius: 6px;
+  font: inherit; cursor: pointer; user-select: none;
+  transition: background 0.15s, border-color 0.15s;
+  line-height: 1.2;
+}
+.btn:hover { background: #2c323d; }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent-bg); border-color: #b5651d; color: #ffd7a8; }
+.btn.primary:hover { background: var(--accent-bg-hover); }
+.btn.danger  { color: var(--danger); border-color: #5a2a2a; background: #2a1a1c; }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+/* ── Screen tabs ───────────────────────────────────────────────────── */
+/* v2.4.4-beta.23: the strip sits inside the app shell now, under the
+   section nav. Left padding lines it up with the cards rather than
+   the window edge.
+
+   v2.4.4-beta.24: sticky again. Moving it into the page dropped the
+   sticky positioning it had while it was page chrome, so it scrolled
+   away while the section nav beside it stayed put — reported as "die
+   beiden Tabs sollten auch sichtbar sein wenn man runter scrollt".
+
+   Same 56px offset as #section-tabs: both clear the ~53px header and
+   they sit in different columns, so they cannot overlap each other.
+   z-index 8 matches the nav for the same reason. The background is
+   opaque so cards scroll under it rather than showing through. */
+.tabs {
+  display: flex; gap: 4px; align-items: flex-end;
+  padding: 0 4px;
+  margin: 0 0 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  position: sticky; top: 56px; z-index: 8;
+}
+.tab {
+  padding: 10px 16px;
+  background: transparent;
+  color: var(--text-dim);
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  cursor: pointer; font: inherit;
+}
+.tab:hover { color: var(--text); }
+.tab.active {
+  background: var(--panel);
+  color: var(--text);
+  border-color: var(--border);
+}
+.tab.inactive { display: none; }
+.tab .tab-text { display: inline; }
+/* v2.2.0-beta: visual feedback while a library tile hovers over
+   a screen tab. Same accent ring the rest of the UI uses for
+   active state. */
+.tab.drop-target {
+  background: rgba(255, 140, 30, 0.21);
+  box-shadow: inset 0 0 0 2px rgba(255, 157, 46, 0.9);
+  color: var(--text);
+}
+/* v2.2.0-beta: window-wide drag-and-drop overlay. Body class is
+   toggled by the dnd listener; the overlay sits in front of the
+   UI so the user can drop anywhere. */
+body.dnd-active::after {
+  content: "📥  Drop image to add to library";
+  position: fixed;
+  inset: 12px;
+  z-index: 10000;
+  background: rgba(11, 15, 25, 0.78);
+  border: 3px dashed rgba(255, 157, 46, 0.9);
+  border-radius: 12px;
+  color: #fff;
+  font-size: 28px;
+  font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+html[lang="de"] body.dnd-active::after {
+  content: "📥  Bild fallen lassen, um es zur Bibliothek hinzuzufügen";
+}
+/* v1.2.10: per-tab settings gear — sibling to .tab so each monitor
+   has its own clearly-belonging settings entry instead of one
+   shared trigger. */
+.tab-gear {
+  margin-left: -2px; margin-right: 2px;
+  margin-bottom: 6px;
+  width: 24px; height: 28px;
+  background: transparent;
+  color: var(--text-dim);
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 4px;
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: color 0.12s, background 0.12s, border-color 0.12s;
+}
+.tab-gear:hover {
+  color: var(--text);
+  background: rgba(255,255,255,0.04);
+  border-color: var(--border);
+}
+.tab-gear svg {
+  width: 14px; height: 14px;
+  stroke: currentColor; fill: none;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.tab-gear.inactive { display: none; }
+.tab-gear.active {
+  color: #ffd7a8;
+  background: var(--accent-bg);
+  border-color: #b5651d;
+}
+
+
+.screencount-pick {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 4px;
+  padding: 0 0 6px 0;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.screencount-pick .lbl {
+  text-transform: uppercase; letter-spacing: 0.08em; margin-right: 6px;
+}
+.sc-btn {
+  width: 28px; height: 28px;
+  background: transparent;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer; font: inherit;
+}
+.sc-btn:hover { color: var(--text); border-color: #b5651d; }
+.sc-btn.active {
+  background: var(--accent-bg);
+  color: #ffd7a8;
+  border-color: #b5651d;
+}
+
+main {
+  max-width: 920px; margin: 0 auto;
+  padding: 22px;
+}
+
+/* ── Section tabs (v1.6.1-beta R2) ──
+   Horizontal tab row above <main>. Five tabs filter the
+   <section.card> elements via main[data-active-tab=X] matching
+   section.card[data-section-tab=X]. Replaces the v1.2.1 left-rail
+   #section-nav (deleted). */
+#section-tabs {
+  max-width: 920px;
+  margin: 8px auto 0;
+  padding: 0 22px;
+  display: flex; gap: 2px;
+  border-bottom: 1px solid var(--border);
+  /* The sidebar rule further down overrides `top` for the layout
+     that actually ships; this is the base for the narrow-viewport
+     fallback. Since beta.23 only the header sits above the shell,
+     so the offset no longer has to clear a screen-picker band. */
+  position: sticky; top: 56px; z-index: 8;
+  background: var(--bg);
+}
+#section-tabs .stab {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: transparent;
+  color: var(--text-dim);
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  padding: 8px 14px;
+  margin-bottom: -1px;
+  cursor: pointer; font: inherit; font-size: 13px;
+  transition: color 0.12s, background 0.12s, border-color 0.12s;
+}
+#section-tabs .stab:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+}
+#section-tabs .stab.active {
+  color: #ffd7a8;
+  background: var(--accent-bg);
+  border-color: var(--border);
+  border-bottom-color: var(--bg);
+}
+#section-tabs .stab svg {
+  width: 16px; height: 16px;
+  stroke: currentColor; fill: none;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+/* Filter: only the cards belonging to the active tab render. */
+main[data-active-tab] section.card[data-section-tab] { display: none; }
+main[data-active-tab="appearance"] section.card[data-section-tab="appearance"],
+main[data-active-tab="content"] section.card[data-section-tab="content"],
+main[data-active-tab="connect"] section.card[data-section-tab="connect"],
+main[data-active-tab="system"]     section.card[data-section-tab="system"] { display: block; }
+/* Narrow viewports — horizontal scroll for the tab row. */
+@media (max-width: 720px) {
+  #section-tabs {
+    padding: 0 8px;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+  #section-tabs .stab {
+    font-size: 12px; padding: 6px 10px;
+    white-space: nowrap;
+  }
+  #section-tabs .stab svg { width: 14px; height: 14px; }
+}
+
+/* v1.2.14: Mobile / tablet-portrait viewport adjustments. The
+   Configurator was desktop-only until v1.2.13 — on a tablet the
+   sticky tab row + screen-count picker overflowed, section
+   headers collapsed weirdly, and the screen popover landed
+   offscreen. */
+@media (max-width: 720px) {
+  header { padding: 10px 12px; gap: 8px; }
+  header h1 { font-size: 15px; }
+  .tabs {
+    padding: 0 8px;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+  .tab { padding: 8px 10px; font-size: 12px; white-space: nowrap; }
+  .tab-gear { width: 22px; height: 26px; }
+  .screencount-pick {
+    margin-left: 0;
+    padding: 4px 0 2px;
+    width: 100%;
+    justify-content: flex-end;
+  }
+  main { padding: 12px; }
+  section.card { margin-bottom: 12px; border-radius: 6px; }
+  section.card > header.section-head { padding: 10px 12px; }
+  section.card > header.section-head h2 { font-size: 14px; }
+  .row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .row label { flex: 0 0 auto; padding-bottom: 2px; }
+  #screen-popover {
+    /* Cap to viewport width and reposition via JS in narrow mode. */
+    min-width: 0;
+    max-width: calc(100vw - 24px);
+  }
+  .look-card { min-width: 0; }
+}
+
+section.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+section.card > header.section-head {
+  position: static;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--border);
+  border-top: none;
+  padding: 12px 16px;
+  cursor: pointer;
+  display: flex; align-items: center; gap: 8px;
+  user-select: none;
+}
+section.card > header.section-head h2 {
+  margin: 0; font-size: 13px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--text-dim);
+}
+section.card > header.section-head .chev {
+  transition: transform 0.18s;
+  color: var(--text-dim);
+}
+section.card.collapsed > header.section-head .chev { transform: rotate(-90deg); }
+section.card > .body { padding: 16px; }
+section.card.collapsed > .body { display: none; }
+/* v1.6.5-beta: visual separators for the h3 sub-sections inside
+   #card-system (OpenRGB / Sources / sACN / MQTT / REST / Plugins
+   / SDK server). With card-system auto-expanded in the
+   Integrations tab the user sees all 6+ sub-blocks at once;
+   without dividers they bleed into each other and the user can't
+   tell where one ends and the next begins. h3 gets a subtle
+   panel-tinted bar + top spacing so each sub-section reads as a
+   self-contained unit. */
+#card-system > .body > h3,
+#card-system > .body > .row:has(> h3) {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+#card-system > .body > h3:first-of-type,
+#card-system > .body > .row:has(> h3):first-of-type {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+#card-system > .body > h3 {
+  background: var(--panel-2);
+  margin-left: -16px; margin-right: -16px;
+  padding: 8px 16px;
+  border-top-color: transparent;
+  border-bottom: 1px solid var(--border);
+}
+/* Apply-to-all button — injected into each section-head when screenCount
+   > 1. Right-aligned, doesn't fight the collapse-toggle click. */
+section.card > header.section-head .apply-all {
+  margin-left: auto;
+  background: var(--panel-2);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 9px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: color 0.12s, background 0.12s;
+}
+section.card > header.section-head .apply-all:hover {
+  color: var(--text); background: #2c323d;
+}
+section.card > header.section-head .apply-all.hidden { display: none; }
+
+/* Multi-monitor overview card — appears between the tab strip and the
+   first settings card whenever screenCount > 1. Horizontal row of
+   mini-monitor thumbnails, one per screen, each showing the current
+   bgImage. Click jumps to that screen's tab. */
+.overview-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.overview-card.hidden { display: none; }
+.overview-card .overview-label {
+  flex: 0 0 auto;
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  letter-spacing: 0.07em;
+  font-weight: 600;
+}
+.overview-thumbs {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  flex: 1;
+}
+.overview-thumb {
+  flex: 0 0 auto;
+  width: 130px;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #0c0e13 center / cover no-repeat;
+  cursor: pointer;
+  padding: 0;
+  position: relative;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.overview-thumb:hover  { border-color: #b5651d; transform: translateY(-1px); }
+.overview-thumb.active { border-color: #5b8fd1; box-shadow: 0 0 0 2px rgba(255, 157, 46, 0.25); }
+.overview-thumb .label {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.65);
+  color: #ffd7a8;
+  font-size: 11px; padding: 2px 4px;
+  border-radius: 0 0 3px 3px;
+  text-align: center;
+  pointer-events: none;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.overview-thumb.mirror::after {
+  content: "↳";
+  position: absolute; top: 2px; right: 2px;
+  width: 18px; height: 18px;
+  background: rgba(255, 157, 46, 0.92);
+  color: #fff;
+  border-radius: 3px;
+  font-size: 13px; line-height: 18px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Mirror-mode controls. Compact mirror badge inside each screen tab;
+   the picker + reset button live in the per-tab "Screen settings"
+   popover instead of the pre-v1.2.1 full-width bar. */
+.tab .tab-mirror-badge {
+  display: inline-flex; align-items: center;
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: 10.5px;
+  color: #ffd7a8;
+  background: rgba(255, 157, 46, 0.22);
+  border: 1px solid #b5651d;
+  border-radius: 4px;
+  letter-spacing: 0.03em;
+  pointer-events: none;
+}
+.tab .tab-mirror-badge.hidden { display: none; }
+/* v1.2.13: legacy .screen-popover-trigger CSS removed — per-tab
+   gear replaced the single shared trigger in v1.2.10. */
+#screen-popover {
+  position: absolute;
+  z-index: 30;
+  min-width: 280px;
+  padding: 12px 14px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+  display: none;
+}
+#screen-popover.show { display: block; }
+#screen-popover .pop-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 0;
+}
+#screen-popover .pop-row .lbl {
+  flex: 0 0 auto;
+  font-size: 11px; color: var(--text-dim);
+  text-transform: uppercase; letter-spacing: 0.06em;
+  min-width: 80px;
+}
+#screen-popover .pop-row select {
+  flex: 1 1 auto;
+  padding: 4px 8px; font-size: 12px;
+}
+#screen-popover .pop-hint {
+  font-size: 11px; color: var(--text-dim);
+  line-height: 1.45;
+  margin: 4px 0 8px;
+}
+#screen-popover .pop-hint.mirror-active {
+  color: #ffd7a8;
+  background: rgba(255, 157, 46, 0.15);
+  border-left: 3px solid #5b8fd1;
+  padding: 6px 8px;
+  border-radius: 4px;
+}
+#screen-popover .pop-divider {
+  height: 1px; background: var(--border);
+  margin: 6px 0;
+}
+#screen-popover .btn-reset {
+  width: 100%;
+  background: transparent;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 0.12s, background 0.12s, border-color 0.12s;
+}
+/* v1.2.9: Visual layout picker — mini-mocks of the resulting tile
+   layout. Each button shows literal rectangles arranged the way the
+   screen will split, so the user picks by recognising the shape, not
+   by parsing "H span" jargon. */
+#screen-popover .pop-row-block {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+#screen-popover .layout-picker {
+  display: flex; gap: 6px;
+  width: 100%;
+}
+#screen-popover .layout-btn {
+  flex: 1 1 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-start;
+  gap: 6px;
+  padding: 8px 6px;
+  background: var(--panel);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+#screen-popover .layout-btn:hover {
+  border-color: #b5651d;
+  color: var(--text);
+}
+#screen-popover .layout-btn.active {
+  border-color: #ff9d2e;
+  background: var(--accent-bg);
+  color: #ffd7a8;
+}
+#screen-popover .layout-mock {
+  display: flex; gap: 3px;
+  width: 56px; height: 32px;
+  align-items: stretch; justify-content: center;
+}
+#screen-popover .layout-mock.vertical {
+  flex-direction: column;
+  width: 44px; height: 36px;
+}
+#screen-popover .layout-mon {
+  flex: 1 1 0;
+  background: rgba(255, 157, 46, 0.55);
+  border-radius: 2px;
+}
+#screen-popover .layout-mon.portrait {
+  /* Portrait monitor shape: taller than wide. Achieved by flex
+     basis since the parent mock has a fixed height; we don't need
+     to grow the height, just narrow the width. */
+  max-width: 18px;
+  align-self: center;
+  height: 100%;
+}
+#screen-popover .layout-btn.active .layout-mon {
+  background: rgba(255, 157, 46, 0.85);
+}
+#screen-popover .layout-label {
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+}
+/* Per-monitor rotation row — only visible when a split layout is
+   active. Each button is a labelled monitor pictogram, click to
+   toggle between landscape and portrait. */
+#screen-popover .rotate-row {
+  display: flex; gap: 6px;
+  width: 100%;
+}
+#screen-popover .rotate-btn {
+  flex: 1 1 0;
+  display: flex; flex-direction: column;
+  align-items: center; gap: 4px;
+  padding: 6px 4px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+}
+#screen-popover .rotate-btn:hover { border-color: #b5651d; }
+#screen-popover .rotate-btn .rot-mock {
+  display: block;
+  background: rgba(255, 157, 46, 0.55);
+  border-radius: 2px;
+  transition: width 0.15s, height 0.15s;
+}
+#screen-popover .rotate-btn.landscape .rot-mock {
+  width: 28px; height: 16px;
+}
+#screen-popover .rotate-btn.portrait .rot-mock {
+  width: 16px; height: 24px;
+}
+#screen-popover .rotate-btn .rot-label {
+  color: var(--text-dim);
+  letter-spacing: 0.04em;
+}
+#screen-popover .btn-reset:hover {
+  color: #ffbcbc; background: rgba(180,50,50,0.15); border-color: #6a2828;
+}
+/* Legacy mirror-bar element kept hidden — easier to revert than
+   ripping out every JS reference at once. CSS rule below collapses
+   it; matching JS keeps writing to it as a no-op view to avoid a
+   larger refactor for v1.2.1. */
+.mirror-bar { display: none !important; }
+
+/* Value column of the versions row. Not a .hint: it sits in the
+   card grid like every other row, so it lines up with the Language
+   picker instead of floating between the description and the first
+   control. */
+/* v2.5.0: the versions row reads as a status, not as two numbers in
+   grey. Three states, each with its own mark and colour:
+     ok    green check   nothing to do
+     warn  amber dot     running bundle is behind the shipped one
+     idle  grey dash     no wallpaper connected, nothing measured
+   The numbers keep the dim colour; only the mark and the verdict
+   carry it, so the line says what it means at a glance instead of
+   asking the reader to compare two strings. */
+.ver-line { flex: 1; min-width: 0; font-size: 12px; color: var(--text-dim); }
+.ver-line .mark {
+  display: inline-block;
+  width: 1.1em;
+  margin-right: 4px;
+  font-weight: 700;
+  font-size: 13px;
+}
+.ver-line.is-ok   .mark { color: var(--good); }
+.ver-line.is-warn .mark { color: var(--warn); }
+.ver-line.is-idle .mark { color: var(--text-dim); }
+.ver-line .num { color: var(--text); font-variant-numeric: tabular-nums; }
+.ver-line .verdict { color: var(--good); }
+.ver-line.is-warn .verdict { color: var(--warn); }
+.ver-line .sub {
+  display: block;
+  margin-top: 3px;
+  padding-left: calc(1.1em + 4px);
+  color: var(--warn);
+}
+
+.ver-line .sub.sub-dim { color: var(--text-dim); }
+
+/* Inline warning inside a .hint — used by the version line when a
+   connected bundle is behind the one the bridge ships. */
+.hint .warn { color: var(--warn, #e0a33e); }
+
+/* Group headings inside Connections (v2.4.4-beta.31).
+   The colour source was the third of seven collapsed blocks, between
+   two OpenRGB ones — an input sitting in the middle of the outputs,
+   with nothing saying so. Reported as "der source per Screen ist
+   einfach mitten in den Optionen und nicht sauber ersichtlich".
+   Splitting by direction makes the one setting that decides what the
+   wallpaper follows the first thing on the tab. */
+.conn-group {
+  margin: 22px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.conn-group:first-of-type { margin-top: 8px; }
+
+/* ── Advanced sections (v2.4.4-beta.16) ───────────────────────────
+   A second collapse level, inside a card. The card header already
+   collapses the whole card; this hides the controls most people
+   never touch while leaving the everyday ones visible.
+
+   Closed by default and remembered per card in localStorage, so a
+   power user opens them once. The summary is a real <button> rather
+   than <details>/<summary> because the surrounding cards are already
+   hand-rolled and <details> would bring its own marker and focus
+   behaviour into a layout that does not expect it. */
+/* v2.5.2-beta.3: a mode switch that owns the card it sits in.
+   Bordered so it reads as a container rather than a peer of the rows
+   it disables, and the whole block is the label, so clicking anywhere
+   in it toggles the mode. */
+.mode-toggle {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+  margin-bottom: 14px;
+  transition: border-color .15s, background .15s;
+}
+.mode-toggle-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  cursor: pointer;
+  /* Overrides `.row > label`'s fixed 130px column: this label is the
+     whole block, not the left-hand caption of a settings row. */
+  flex: 1 1 auto;
+}
+.mode-toggle-icon {
+  flex: 0 0 auto;
+  display: flex;
+  color: var(--text-dim);
+  transition: color .15s;
+}
+.mode-toggle-text { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.mode-toggle-title { color: var(--text); font-size: 13px; font-weight: 600; }
+.mode-toggle-desc  { color: var(--text-dim); font-size: 11.5px; line-height: 1.4; }
+/* The real checkbox stays in the DOM and keeps its id -- every
+   binding, the i18n pass and the test all address it -- but the
+   visible control is the track below. Not display:none: that removes
+   it from the tab order and from screen readers. */
+.mode-toggle-input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+}
+.mode-toggle-switch {
+  flex: 0 0 auto;
+  position: relative;
+  width: 38px; height: 21px;
+  border-radius: 11px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  transition: background .15s, border-color .15s;
+}
+.mode-toggle-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 13px; height: 13px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  transition: transform .15s, background .15s;
+}
+.mode-toggle-input:checked ~ .mode-toggle-switch {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+}
+.mode-toggle-input:checked ~ .mode-toggle-switch::after {
+  transform: translateX(17px);
+  background: var(--accent);
+}
+/* Keyboard focus has to stay visible now that the native box is
+   invisible -- :focus-visible so a mouse click does not draw a ring. */
+.mode-toggle-input:focus-visible ~ .mode-toggle-switch {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#card-bg.ambient-on .mode-toggle {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+#card-bg.ambient-on .mode-toggle-icon { color: var(--accent); }
+
+/* v2.5.2-beta.1: ambilight mode overrides the background, so the
+   controls it overrides are dimmed rather than hidden -- the user can
+   still see what they had set, and it comes straight back when the
+   mode goes off. The ambilight row itself is excluded, or there would
+   be no way to switch back. */
+#card-bg.ambient-on .body > *:not(#ambient-mode-row) {
+  opacity: .4;
+  pointer-events: none;
+}
+
+.adv-toggle {
+  display: flex; align-items: center; gap: 7px;
+  width: 100%; margin-top: 12px; padding: 7px 2px 0;
+  background: none; border: none; border-top: 1px solid var(--border, #2a3550);
+  color: var(--muted); font: inherit; font-size: 12.5px;
+  cursor: pointer; text-align: left;
+}
+.adv-toggle:hover { color: var(--fg, #dfe6f5); }
+.adv-toggle .chev { transition: transform .15s; display: inline-block; }
+.adv-toggle[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.adv-body { display: none; padding-top: 4px; }
+.adv-body.show { display: block; }
+
+/* ── First-run wizard (v2.4.4-beta.16) ────────────────────────────
+   Runs BEFORE the tour and does something different: the tour
+   explains where controls are, the wizard produces a finished
+   wallpaper. Three questions, each with an immediate visible
+   effect, then it hands over. A newcomer who closes the
+   Configurator after the wizard has a working setup; one who
+   closed it after the old tour had an explained empty screen. */
+.wiz-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.78);
+  z-index: 9800;
+  display: none;
+  align-items: center; justify-content: center;
+  padding: 24px;
+}
+.wiz-overlay.show { display: flex; }
+.wiz-panel {
+  background: var(--panel-2);
+  border: 1px solid #5b8fd1;
+  border-radius: 12px;
+  width: min(720px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 26px 28px 22px;
+  box-shadow: 0 18px 60px rgba(0,0,0,0.55);
+}
+.wiz-step-label {
+  font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 6px;
+}
+.wiz-title { font-size: 21px; font-weight: 600; margin: 0 0 6px; }
+.wiz-sub   { color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
+.wiz-grid {
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  margin-bottom: 18px;
+}
+.wiz-choice {
+  text-align: left; cursor: pointer;
+  background: var(--panel); color: inherit;
+  border: 1px solid var(--border, #2a3550);
+  border-radius: 9px; padding: 12px 13px;
+  transition: border-color .12s, background .12s;
+}
+.wiz-choice:hover { border-color: #5b8fd1; }
+.wiz-choice.sel   { border-color: #5b8fd1; background: rgba(255, 157, 46, 0.14); }
+.wiz-choice-name  { font-weight: 600; display: block; margin-bottom: 3px; }
+.wiz-choice-desc  { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.wiz-actions {
+  display: flex; gap: 10px; align-items: center;
+  border-top: 1px solid var(--border, #2a3550);
+  padding-top: 14px;
+}
+.wiz-actions .spacer { flex: 1; }
+.wiz-progress { font-size: 12px; color: var(--muted); }
+
+/* First-run onboarding tour — overlay + spotlight ring + tooltip.
+   Activates once on first Configurator open; the spotlight points
+   at the live element being highlighted in each step. */
+.tour-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.65);
+  z-index: 9700;
+  display: none;
+}
+.tour-overlay.show { display: block; }
+.tour-spotlight {
+  position: fixed;
+  border: 2px solid #5b8fd1;
+  border-radius: 8px;
+  box-shadow: 0 0 0 9999px rgba(0,0,0,0.65);
+  pointer-events: none;
+  transition: left 0.25s, top 0.25s, width 0.25s, height 0.25s;
+  z-index: 9701;
+}
+.tour-tooltip {
+  position: fixed;
+  background: var(--panel-2);
+  border: 1px solid #5b8fd1;
+  border-radius: 8px;
+  padding: 14px 16px;
+  width: 320px;
+  box-sizing: border-box;
+  color: var(--text);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+  z-index: 9702;
+}
+.tour-tooltip .tour-title {
+  font-size: 14px; font-weight: 600; margin-bottom: 6px;
+  color: #ffd7a8;
+}
+.tour-tooltip .tour-body {
+  font-size: 12.5px; opacity: 0.88; line-height: 1.5;
+}
+.tour-tooltip .tour-actions {
+  display: flex; gap: 8px; align-items: center;
+  margin-top: 12px;
+}
+.tour-tooltip .tour-progress {
+  font-size: 11px; opacity: 0.6; flex: 1;
+}
+.tour-tooltip .tour-btn {
+  background: var(--panel); color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 5px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.tour-tooltip .tour-btn.primary {
+  background: #b5651d; border-color: #4a7bbf; color: #fff;
+}
+.tour-tooltip .tour-btn:hover { filter: brightness(1.15); }
+main.cards-disabled section.card .body {
+  pointer-events: none;
+  opacity: 0.45;
+  user-select: none;
+}
+/* Section heads stay clickable so the user can still collapse / expand
+   and read the labels; Apply-to-all is meaningless on a mirror, so
+   hide it. */
+main.cards-disabled section.card .apply-all { display: none; }
+
+/* ── Common form bits ─────────────────────────────────────────────── */
+.row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.row > label { flex: 0 0 130px; color: var(--text-dim); font-size: 12px; }
+.row input[type=range] { flex: 1; accent-color: var(--accent); }
+.row input[type=text],
+.row input[type=number],
+.row select {
+  flex: 1; min-width: 0;
+  padding: 6px 9px; border-radius: 5px;
+  background: var(--panel-2); color: var(--text);
+  border: 1px solid var(--border); font: inherit;
+}
+.row textarea {
+  flex: 1; min-width: 0;
+  padding: 6px 9px; border-radius: 5px;
+  background: var(--panel-2); color: var(--text);
+  border: 1px solid var(--border); font: inherit;
+  resize: vertical;
+}
+.row .val {
+  flex: 0 0 50px; text-align: right;
+  font-variant-numeric: tabular-nums; color: var(--text-dim);
+}
+.check-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.check-row input { accent-color: var(--accent); }
+.check-row label { color: var(--text-dim); }
+.hint {
+  background: #1a2230; border: 1px solid #2a3a52; border-radius: 5px;
+  padding: 8px 10px; font-size: 12px; color: #b8c3d3; line-height: 1.45;
+  margin-bottom: 10px;
+}
+
+/* ── Setup status banner (v2.4.11) ────────────────────────────────
+   Only rendered when something in the chain is broken; see the
+   comment on #setup-status in the markup for why there is no green
+   "all good" state. Reuses --danger / --good rather than inventing
+   colours so it reads as part of the same UI. */
+#setup-status {
+  max-width: 920px;
+  margin: 12px auto 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #2a1c1c;
+  border: 1px solid var(--danger);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+#setup-status.hidden { display: none; }
+#setup-status h3 {
+  margin: 0 0 6px; font-size: 14px; font-weight: 600;
+  display: flex; align-items: center; gap: 8px;
+}
+#setup-status h3::before {
+  content: ""; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--danger); flex: 0 0 auto;
+}
+#setup-status ol { margin: 6px 0 0; padding-left: 20px; }
+#setup-status li { margin-bottom: 6px; }
+#setup-status li:last-child { margin-bottom: 0; }
+#setup-status .fix {
+  display: inline-block; margin-left: 6px; padding: 2px 8px;
+  border-radius: 4px; border: 1px solid var(--border);
+  background: var(--accent-bg); color: var(--text);
+  font-size: 12px; cursor: pointer;
+}
+#setup-status .fix:hover { background: var(--accent-bg-hover); }
+#setup-status .done { color: var(--text-dim); }
+#setup-status .done::marker { color: var(--good); }
+
+/* ── Ambient preset tiles ─────────────────────────────────────────── */
+.ambient-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.ambient-tile {
+  position: relative;
+  padding: 0;
+  background: #0c0e13;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  color: var(--text-dim);
+  transition: border-color 0.15s, color 0.15s;
+}
+.ambient-tile:hover { color: var(--text); border-color: #b5651d; }
+.ambient-tile.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(255, 157, 46, 0.25) inset;
+  color: #ffd7a8;
+}
+.ambient-tile canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+}
+.ambient-tile .tile-label {
+  position: absolute; bottom: 4px; left: 0; right: 0;
+  text-align: center;
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.04em;
+  background: linear-gradient(transparent, rgba(0,0,0,0.55));
+  padding: 12px 0 3px;
+}
+/* v1.7.3-beta: mouse-driven badge for cursor-aware ambient presets
+   (currently just Wormhole). Sits in the top-right corner of the
+   tile so users see at a glance that this effect responds to the
+   pointer. Same styling pattern as the .lib-tile-cat badge. */
+.ambient-tile .tile-mouse-badge {
+  position: absolute; top: 5px; right: 5px;
+  width: 22px; height: 22px;
+  padding: 3px;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 50%;
+  color: #ffd7a8;
+  pointer-events: none;
+  line-height: 0;
+}
+.ambient-tile .tile-mouse-badge svg {
+  width: 100%; height: 100%;
+  stroke: currentColor; fill: none;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ── Pixelfx radios ───────────────────────────────────────────────── */
+.seg-row {
+  display: flex; gap: 4px; flex-wrap: wrap;
+  margin: 6px 0 4px;
+}
+.seg {
+  padding: 6px 10px;
+  background: var(--panel-2);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  cursor: pointer;
+  font: inherit;
+}
+.seg:hover { color: var(--text); }
+.seg.active {
+  background: var(--accent-bg);
+  border-color: #b5651d;
+  color: #ffd7a8;
+}
+
+/* ── Widget list ──────────────────────────────────────────────────── */
+.widget-list {
+  display: flex; flex-direction: column; gap: 6px;
+  margin-bottom: 10px;
+}
+
+/* ── Quick Looks grid (v1.2-dev) ──
+   Card-per-bundle, 2-3 columns at typical widths. The thumbnail-
+   gradient mimics the bundle's dominant tint so the user can
+   pick visually before reading the description. */
+.looks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+.look-card {
+  background: #181c23;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+  display: flex; flex-direction: column;
+  user-select: none;
+}
+.look-card:hover {
+  border-color: var(--accent);
+  background: #1f2530;
+}
+.look-card .look-thumb {
+  height: 60px;
+  border-radius: 4px;
+  margin-bottom: 8px;
+  background: linear-gradient(135deg, var(--look-tint, #b5651d), #0c0e13);
+}
+.look-card .look-title {
+  font-weight: 600; font-size: 13px;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.look-card .look-desc {
+  font-size: 11px; color: var(--text-dim);
+  line-height: 1.35;
+  flex: 1;
+}
+.widget-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px;
+  background: #181c23;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.widget-item .w-icon {
+  width: 26px; height: 26px;
+  flex: 0 0 auto;
+  color: var(--text-dim);
+}
+.widget-item .w-icon svg {
+  width: 100%; height: 100%;
+  stroke: currentColor; fill: none;
+  stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+.widget-item .w-meta { flex: 1; min-width: 0; }
+.widget-item .w-title { font-weight: 600; }
+.widget-item .w-sub   {
+  font-size: 11px; color: var(--text-dim);
+  margin-top: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.widget-item .w-actions { display: flex; gap: 4px; }
+.empty-widgets {
+  color: var(--text-dim); font-style: italic;
+  padding: 14px; text-align: center;
+  border: 1px dashed var(--border); border-radius: 6px;
+  margin-bottom: 10px;
+}
+
+/* ── Add-widget picker ────────────────────────────────────────────── */
+.add-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.add-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 10px 6px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  color: var(--text);
+  transition: background 0.12s, border-color 0.12s;
+}
+.add-btn:hover { background: #2c323d; border-color: var(--accent); }
+.add-btn svg {
+  width: 22px; height: 22px;
+  stroke: currentColor; fill: none;
+  stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+.add-btn-label { font-size: 11.5px; }
+
+/* ── Options modal ────────────────────────────────────────────────── */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,0.55);
+  display: none; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.modal-backdrop.on { display: flex; }
+.modal {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+  max-width: 480px; width: 100%;
+}
+.modal header {
+  position: static;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel-2);
+  border-radius: 10px 10px 0 0;
+}
+.modal header h2 { margin: 0; font-size: 14px; font-weight: 600; }
+.modal .body { padding: 16px; }
+.modal .actions {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: flex-end; gap: 6px;
+}
+/* v2.3.1: What's-new modal — wider so release-notes prose
+   doesn't read like a phone-app blurb, and scrollable when
+   a version has a lot of bullets. */
+.modal.whats-new-modal { max-width: 640px; }
+.modal.whats-new-modal .body {
+  max-height: 60vh;
+  overflow-y: auto;
+  line-height: 1.5;
+  font-size: 13px;
+}
+.modal.whats-new-modal .body p { margin: 0 0 10px; }
+.modal.whats-new-modal .body p:last-child { margin-bottom: 0; }
+.modal.whats-new-modal .body h3 {
+  margin: 14px 0 6px; font-size: 12.5px;
+  text-transform: uppercase; letter-spacing: 0.4px;
+  color: var(--accent);
+}
+.modal.whats-new-modal .body h3:first-child { margin-top: 0; }
+.modal.whats-new-modal .body ul {
+  margin: 0 0 10px; padding-left: 20px;
+}
+.modal.whats-new-modal .body li { margin: 0 0 4px; }
+.modal.whats-new-modal .body strong { color: #e6e9ee; }
+.modal.whats-new-modal .body code {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+/* ── Lock toggle ──────────────────────────────────────────────────── */
+.lock-bar {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px;
+  background: #181c23;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 14px;
+}
+.lock-bar.unlocked {
+  background: #1a2438;
+  border-color: var(--accent);
+}
+.lock-bar .lock-state {
+  flex: 1;
+  display: flex; align-items: center; gap: 10px;
+}
+.lock-bar .lock-state .dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #ff7575;
+  box-shadow: 0 0 8px rgba(255,117,117,0.5);
+}
+.lock-bar.unlocked .lock-state .dot {
+  background: #ff9d2e;
+  box-shadow: 0 0 8px rgba(255, 157, 46, 0.6);
+}
+.lock-bar .lock-label {
+  font-weight: 600;
+  font-size: 13px;
+}
+.lock-bar .lock-hint {
+  color: var(--text-dim); font-size: 11.5px;
+}
+.lock-bar .btn.toggle {
+  min-width: 130px;
+}
+.lock-bar.unlocked .btn.toggle {
+  background: var(--accent-bg);
+  border-color: #b5651d;
+  color: #ffd7a8;
+}
+
+/* ── Live preview iframe (v1.2-dev, sits above the schematic
+      preview as a WYSIWYG companion). Aspect-ratio derived from
+      the bridge's /config screen-dimensions on connect; default
+      16:9 for the initial paint before /config lands. */
+.live-preview-wrap {
+  background: #0c0e13;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 14px;
+}
+.live-preview-wrap.collapsed .live-preview-frame { display: none; }
+.live-preview-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--live-preview-ar, 16 / 9);
+  background: #000;
+  border-radius: 4px;
+  overflow: hidden;
+}
+/* v2.2.0-beta: maximize button + fullscreen state. */
+.live-preview-maximize {
+  position: absolute; top: 6px; right: 6px;
+  width: 28px; height: 28px;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 14px; line-height: 24px;
+  z-index: 10;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.live-preview-frame:hover .live-preview-maximize,
+.live-preview-frame.maximized .live-preview-maximize { opacity: 1; }
+.live-preview-maximize:hover { background: rgba(255, 140, 30, 0.42); }
+.live-preview-frame.maximized {
+  position: fixed;
+  inset: 16px;
+  z-index: 9500;
+  background: #000;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.85);
+  aspect-ratio: auto;
+  /* Centre the maintained aspect within the fixed inset. */
+  margin: auto;
+  max-width: calc((100vh - 32px) * var(--live-preview-ar, 16 / 9));
+  max-height: calc((100vw - 32px) / var(--live-preview-ar, 16 / 9));
+}
+.live-preview-frame iframe {
+  position: absolute; left: 0; top: 0;
+  /* width / height / transform set in JS from the screen's
+     reported viewport (settings.viewportW/H) so the wallpaper
+     page inside the iframe renders at its NATIVE canvas size,
+     then we visually scale-down to fit the preview container.
+     Without that scaling, widgets positioned at absolute pixel
+     coords (e.g. 250×250 on a 2560-wide canvas) would render at
+     the same 250×250 inside an 820-wide iframe — making them
+     look 3× larger than they actually appear on the monitor. */
+  transform-origin: 0 0;
+  border: none;
+  background: #000;
+}
+
+/* ── Layout preview canvas (drag-and-resize widgets) ──────────────── */
+.layout-preview-wrap {
+  background: #0c0e13;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 14px;
+}
+.layout-preview-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 11.5px; color: var(--text-dim);
+}
+.layout-preview {
+  position: relative;
+  background: #14171c;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  /* aspect-ratio set dynamically via inline style */
+}
+.layout-preview.locked { opacity: 0.85; }
+/* Snap-to-grid overlay — replaces the decorative 40 px grid with one
+   that tracks the configured snap step in preview pixels, so users
+   visually see the cells their widgets will land on. */
+.layout-preview.snap-on {
+  background-image:
+    linear-gradient(rgba(255, 157, 46, 0.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 157, 46, 0.2) 1px, transparent 1px);
+  background-size: var(--snap-px, 40px) var(--snap-px, 40px);
+}
+
+.preview-widget {
+  position: absolute;
+  background: rgba(50, 80, 140, 0.65);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  color: #ffd7a8;
+  font-size: 11px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 4px 6px;
+  text-align: center; line-height: 1.15;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.5);
+  user-select: none;
+  transition: transform 0.05s linear, background 0.12s, border-color 0.12s;
+}
+.layout-preview.unlocked .preview-widget {
+  cursor: move;
+  background: rgba(255, 157, 46, 0.28);
+}
+.layout-preview.unlocked .preview-widget:hover {
+  background: rgba(255, 157, 46, 0.42);
+  border-color: #8fc4ff;
+}
+.preview-widget.dragging {
+  background: rgba(255, 157, 46, 0.55) !important;
+  border-color: #8fc4ff;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.6);
+  z-index: 10;
+}
+/* Per-widget tile-style override visible in the preview as a
+   subtle warmer tint, so the user can spot overrides at a glance
+   without opening each widget's options modal. */
+.preview-widget.preview-tile-override {
+  border-color: #d4a35e;
+  background: rgba(180, 130, 60, 0.30);
+}
+.layout-preview.unlocked .preview-widget.preview-tile-override {
+  background: rgba(212, 163, 94, 0.32);
+}
+.preview-widget .resize-handle {
+  position: absolute; right: 0; bottom: 0;
+  width: 14px; height: 14px;
+  display: none;
+  background:
+    linear-gradient(135deg, transparent 60%, rgba(255,255,255,0.6) 60% 70%, transparent 70% 75%,
+                            rgba(255,255,255,0.6) 75% 85%, transparent 85% 90%,
+                            rgba(255,255,255,0.6) 90% 100%);
+  cursor: se-resize;
+}
+.layout-preview.unlocked .preview-widget .resize-handle { display: block; }
+
+/* Toast for transient status messages */
+/* Wallpaper library — v1.6.1-beta R2.1: chips row + responsive grid.
+   `.lib-grid` lays the tiles out in an auto-fill CSS grid so they
+   line up evenly instead of flex-wrap'ing whatever the row had
+   space for. Tiles themselves drop their fixed pixel size and
+   ride the grid track + aspect-ratio. */
+.lib-filter-row {
+  display: flex; gap: 6px; flex-wrap: wrap;
+}
+.lib-filter-chip {
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer; font: inherit;
+  display: inline-flex; align-items: center; gap: 4px;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.lib-filter-chip:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+}
+.lib-filter-chip.active {
+  background: var(--accent-bg);
+  color: #ffd7a8;
+  border-color: #b5651d;
+}
+.lib-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
+}
+/* v1.7.5: bigger tiles for the dedicated Library tab. The
+   Background-card strip kept the dense 118px grid (now retired,
+   but kept as the base class for any future inline usage); the
+   stand-alone Library tab uses 180px minmax tiles + a slightly
+   larger gap so the page reads as a gallery, not a strip. */
+.lib-grid-large {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+.lib-toolbar {
+  display: flex; gap: 8px; align-items: center;
+  margin-bottom: 8px; flex-wrap: wrap;
+}
+.lib-search {
+  flex: 1 1 240px; min-width: 160px;
+  padding: 6px 10px;
+  background: var(--panel-2, #1c1f27);
+  border: 1px solid var(--border, #333);
+  border-radius: 6px;
+  color: var(--text, #e0e4ec);
+  font: inherit;
+}
+.lib-search:focus { outline: none; border-color: #b5651d; }
+.lib-sort {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  background: var(--panel-2, #1c1f27);
+  border: 1px solid var(--border, #333);
+  border-radius: 6px;
+  color: var(--text, #e0e4ec);
+  font: inherit;
+}
+/* v2.2.0-beta: auto-cut toggle in the library toolbar. */
+.lib-autocut-toggle {
+  flex: 0 0 auto;
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 10px;
+  background: var(--panel-2, #1c1f27);
+  border: 1px solid var(--border, #333);
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.lib-autocut-toggle input { margin: 0; }
+.lib-tag-row {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.lib-tag-chip {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 11px;
+  border: 1px solid var(--border, #333);
+  background: transparent;
+  color: var(--text-dim, #888);
+  cursor: pointer; font-family: inherit;
+  transition: border-color 0.12s, color 0.12s, background 0.12s;
+}
+.lib-tag-chip:hover {
+  color: var(--text, #e0e4ec);
+  border-color: var(--accent, #e08a2a);
+}
+.lib-tag-chip.active {
+  background: var(--accent, #e08a2a);
+  color: #fff;
+  border-color: transparent;
+}
+/* v1.7.5 wave 2: pack-source chips share lib-tag-chip styling
+   but get a slight visual separation (dashed border) so the row
+   reads as a distinct filter dimension from tags. */
+.lib-pack-row {
+  margin-top: -2px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(255,255,255,0.08);
+}
+.lib-pack-chip {
+  border-style: dashed;
+}
+.lib-pack-chip.active {
+  border-style: solid;
+}
+/* v1.7.5 wave 2: per-source section header inside the library grid.
+   Spans the full row, no background, subtle divider. Renders only
+   when "All sources" is active and multiple groups exist. */
+.lib-group-head {
+  grid-column: 1 / -1;
+  margin: 14px 0 4px;
+  padding: 0 2px 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim, #9aa3b2);
+  border-bottom: 1px dashed rgba(255,255,255,0.08);
+}
+.lib-group-head:first-child { margin-top: 4px; }
+.lib-tile {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #0c0e13 center / cover no-repeat;
+  cursor: pointer; padding: 0;
+  position: relative;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.lib-tile-add {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 2px;
+  background: transparent;
+  border: 1px dashed var(--border);
+  color: var(--text-dim);
+  font: inherit;
+}
+.lib-tile-add:hover {
+  color: #ffd7a8;
+  border-color: #b5651d;
+  background: rgba(255, 140, 30, 0.05);
+}
+.lib-tile-add .add-plus {
+  font-size: 22px; line-height: 1;
+}
+.lib-tile-add .add-label {
+  font-size: 10px;
+}
+.lib-tile:hover {
+  border-color: #b5651d; transform: translateY(-1px);
+}
+/* v1.2.13: embedded <video> child fills the tile and shows the
+   first decoded frame as a static poster. pointer-events:none so
+   the parent button still owns the click. */
+.lib-tile .lib-tile-video {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  pointer-events: none;
+  background: #0c0e13;
+}
+.lib-tile .label {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.6);
+  color: #ffd7a8;
+  font-size: 10px; padding: 1px 3px;
+  border-radius: 0 0 3px 3px;
+  text-align: center;
+  pointer-events: none;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.lib-tile .del {
+  position: absolute; top: 2px; right: 2px;
+  width: 18px; height: 18px;
+  background: rgba(180, 50, 50, 0.85);
+  color: #fff;
+  border: none; border-radius: 3px;
+  font-size: 12px; line-height: 16px;
+  cursor: pointer;
+  opacity: 0; transition: opacity 0.12s;
+}
+.lib-tile:hover .del { opacity: 1; }
+/* v2.2.0-beta: span-mode quick-apply overlays. Two half-tile
+   buttons revealed on hover when the active screen is span-h or
+   span-v. Click → applyLibraryItemToSpanTile, no modal in the way. */
+.lib-tile-span-half {
+  position: absolute;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1.5px solid rgba(255, 157, 46, 0.85);
+  border-radius: 4px;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s, background 0.12s;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: auto;
+  z-index: 2;
+}
+.lib-tile:hover .lib-tile-span-half { opacity: 1; }
+.lib-tile-span-half:hover {
+  background: rgba(255, 140, 30, 0.36);
+}
+.lib-tile-span-half.left   { top: 22px; left: 4px;  right: 50%; bottom: 22px; margin-right: 2px; }
+.lib-tile-span-half.right  { top: 22px; left: 50%; right: 4px;  bottom: 22px; margin-left: 2px; }
+.lib-tile-span-half.top    { top: 4px;  left: 22px; right: 22px; bottom: 50%; margin-bottom: 2px; }
+.lib-tile-span-half.bottom { top: 50%; left: 22px; right: 22px; bottom: 4px;  margin-top: 2px; }
+/* v2.3.0-beta.1: multi-select mode. Tiles get a checkmark badge
+   (selected) or an empty box (unselected), the whole grid gets a
+   "we're selecting now" subtle tint, and the bulk-action bar
+   appears above the grid. */
+/* v2.3.5-beta: cursor-effect tile grid (Effects tab). 4 tiles
+   replacing the old labeled checkbox row — each tile is a button
+   with emoji, name, and one-line description. Active state via
+   `.active` class so the styled affordance reads clearly and the
+   full tile is the click target instead of a tiny checkbox. */
+.fx-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+.fx-tile {
+  display: flex; flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  transition: background 0.15s, border-color 0.15s;
+}
+.fx-tile:hover {
+  background: rgba(255, 140, 30, 0.11);
+  border-color: rgba(255, 140, 30, 0.33);
+}
+.fx-tile.active {
+  background: rgba(255, 140, 30, 0.19);
+  border-color: rgba(255, 140, 30, 0.55);
+}
+.fx-tile-head {
+  font-weight: 600;
+  font-size: 13px;
+  display: inline-flex; align-items: baseline; gap: 6px;
+}
+.fx-tile-desc {
+  font-size: 11.5px;
+  opacity: 0.72;
+  line-height: 1.35;
+}
+/* v2.3.1: badge inside fx-tile-head signalling that an effect
+   only renders correctly under Lively (createRadialGradient and
+   SVG feDisplacementMap both misbehave in WE's bundled CEF). */
+.fx-tile-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(255, 180, 60, 0.18);
+  border: 1px solid rgba(255, 180, 60, 0.55);
+  color: rgba(255, 200, 120, 0.95);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
+.lib-bulk-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; margin: 8px 0;
+  background: rgba(255, 140, 30, 0.09);
+  border: 1px solid rgba(255, 140, 30, 0.33);
+  border-radius: 6px;
+  font-size: 12px;
+}
+/* v2.3.0-beta.2 fix: the explicit `display: flex` above wins over
+   the HTML `hidden` attribute (UA stylesheet's `display: none`),
+   so the bar would render on initial Library open before
+   _libUpdateBulkBar set hidden=true. Re-assert it here. */
+.lib-bulk-bar[hidden] { display: none !important; }
+.lib-bulk-bar .lib-bulk-count {
+  font-weight: 600;
+  margin-right: 4px;
+}
+.lib-bulk-bar .btn-danger {
+  margin-left: auto;
+  background: rgba(186, 60, 60, 0.45);
+  border-color: rgba(186, 60, 60, 0.9);
+}
+.lib-bulk-bar .btn-danger:hover { background: rgba(186, 60, 60, 0.65); }
+.lib-multiselect-toggle.active {
+  background: rgba(255, 140, 30, 0.24);
+  border-color: rgba(255, 140, 30, 0.51);
+}
+body.lib-selecting .lib-tile { cursor: pointer; }
+/* v2.3.0-beta.1: hide the always-visible per-tile delete button
+   in multi-select mode — the new checkbox sits in the same
+   top-right corner. The bulk-delete bar at the top of the grid
+   handles the actual deletion. */
+body.lib-selecting .lib-tile .del { display: none !important; }
+body.lib-selecting .lib-tile::after {
+  content: "";
+  position: absolute;
+  top: 2px; right: 2px;
+  width: 22px; height: 22px;
+  border: 2px solid rgba(255,255,255,0.6);
+  border-radius: 4px;
+  background: rgba(0,0,0,0.45);
+  z-index: 3;
+  pointer-events: none;
+}
+body.lib-selecting .lib-tile.lib-selected::after {
+  content: "✓";
+  background: rgba(255, 140, 30, 0.57);
+  border-color: rgba(255, 140, 30, 0.6);
+  color: #fff;
+  font-size: 16px;
+  line-height: 18px;
+  text-align: center;
+  font-weight: 700;
+}
+body.lib-selecting .lib-tile.lib-selected {
+  outline: 3px solid rgba(255, 140, 30, 0.51);
+  outline-offset: -3px;
+}
+.lib-tile.pinned::before {
+  content: "★";
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 18px; height: 18px;
+  background: rgba(255, 140, 30, 0.55);
+  color: #fff;
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: none;
+  z-index: 1;
+}
+.lib-tile.dragging { opacity: 0.5; }
+.lib-tile.drop-before { box-shadow: inset 4px 0 0 #e08a2a; }
+.lib-tile.drop-after  { box-shadow: inset -4px 0 0 #e08a2a; }
+.lib-empty {
+  color: var(--text-dim); font-size: 12px; font-style: italic;
+  flex: 1; align-self: center;
+}
+
+/* Auto-cycle controls inside the Background card. */
+.cycle-block {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.cycle-config { gap: 6px; flex-wrap: wrap; }
+.cycle-config.disabled { opacity: 0.45; pointer-events: none; }
+
+/* Per-app profile rules — one row per rule. */
+.profile-list { display: flex; flex-direction: column; gap: 6px; }
+.profile-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+}
+.profile-row.disabled { opacity: 0.55; }
+.profile-row input[type="text"] { flex: 1 1 200px; min-width: 0; }
+.profile-row select { padding: 3px 6px; }
+.profile-row .danger {
+  background: transparent; border: none;
+  color: #ffbcbc;
+  cursor: pointer; font-size: 16px; line-height: 1;
+  padding: 0 4px;
+}
+.profile-row .danger:hover { color: #ff7878; }
+.profile-empty {
+  color: var(--text-dim); font-size: 12px; font-style: italic;
+  padding: 12px 8px; text-align: center;
+}
+
+/* Hover-preview popup for library tiles. Larger 16:9 view of the
+   full-res PNG with an animated RGB gradient layer behind it — the
+   transparent regions of the wallpaper let the colour cycle bleed
+   through, giving a live mock of how the glow will look once the
+   SignalRGB canvas paints on top. */
+.lib-preview-popup {
+  position: fixed;
+  z-index: 9000;
+  display: none;
+  background: #0c0e13;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+  overflow: hidden;
+  pointer-events: auto;
+}
+.lib-preview-popup.show { display: block; }
+.lib-preview-glow {
+  position: absolute; inset: 0;
+  background: linear-gradient(45deg,
+    #ff2d6e, #ffaa00, #ffe600, #00ff88, #00d4ff, #6c5cff, #ff2d6e);
+  background-size: 400% 400%;
+  animation: libPreviewGlow 8s linear infinite;
+  filter: blur(6px) saturate(1.25);
+}
+@keyframes libPreviewGlow {
+  0%   { background-position:   0% 50%; }
+  100% { background-position: 400% 50%; }
+}
+.lib-preview-img,
+.lib-preview-video {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: calc(100% - 32px);
+  object-fit: contain;
+  pointer-events: none;
+}
+.lib-preview-bar {
+  position: relative;
+  height: 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px;
+  background: rgba(12, 14, 19, 0.92);
+  border-top: 1px solid var(--border);
+}
+.lib-preview-label {
+  font-size: 12px; color: #ffd7a8;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  flex: 1;
+}
+.lib-preview-apply {
+  background: #b5651d; color: #fff;
+  border: none; border-radius: 4px;
+  padding: 4px 12px; font-size: 12px;
+  cursor: pointer;
+}
+.lib-preview-apply:hover { background: #4a7bbf; }
+
+/* Right-click context menu for library tiles. */
+.lib-ctx-menu {
+  position: fixed;
+  z-index: 9100;
+  display: none;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  padding: 4px 0;
+  min-width: 180px;
+}
+.lib-ctx-menu.show { display: block; }
+.lib-ctx-item {
+  display: block; width: 100%;
+  background: transparent; border: none;
+  color: inherit;
+  text-align: left;
+  padding: 6px 14px; font-size: 12.5px;
+  cursor: pointer;
+}
+.lib-ctx-item:hover { background: rgba(255, 140, 30, 0.15); }
+.lib-ctx-item.danger { color: #ffbcbc; }
+.lib-ctx-item.danger:hover { background: rgba(180, 50, 50, 0.3); }
+.lib-ctx-sep {
+  height: 1px; background: var(--border); margin: 4px 0;
+}
+
+/* v1.7.5: tag editor modal. Lightweight — no need for the heavier
+   framework modal pattern other features use, this is a one-shot
+   picker. */
+.lib-tags-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 9200;
+  display: flex; align-items: center; justify-content: center;
+}
+.lib-tags-dialog {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
+  padding: 16px 18px 14px;
+  width: min(560px, 92vw);
+  max-height: 84vh;
+  display: flex; flex-direction: column;
+}
+.lib-tags-dialog header {
+  font-size: 14px; font-weight: 600;
+  margin-bottom: 4px;
+}
+.lib-tags-dialog .hint {
+  font-size: 11.5px; opacity: 0.7;
+  margin: 0 0 10px;
+}
+.lib-tags-grid {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  overflow-y: auto;
+  padding: 6px 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.2);
+  max-height: 42vh;
+  margin-bottom: 12px;
+}
+.lib-tags-grid:empty::after {
+  content: attr(data-empty);
+  font-size: 11.5px; opacity: 0.5;
+  padding: 8px;
+}
+.lib-tags-chip {
+  display: inline-flex; align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.lib-tags-chip input { display: none; }
+.lib-tags-chip.on {
+  background: rgba(255, 140, 30, 0.24);
+  border-color: rgba(255, 140, 30, 0.54);
+}
+.lib-tags-extra {
+  display: flex; flex-direction: column; gap: 4px;
+  font-size: 12px; margin-bottom: 12px;
+}
+.lib-tags-extra input {
+  padding: 6px 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: inherit;
+}
+.lib-tags-dialog footer {
+  display: flex; justify-content: flex-end; gap: 8px;
+}
+
+/* v1.7.5: wallpaper packs. Stays out of the way (collapsed
+   <details>) until the user expands it. */
+.lib-packs-details {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.lib-packs-details > summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  opacity: 0.85;
+  padding: 4px 0;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.lib-packs-details[open] > summary {
+  opacity: 1; font-weight: 600;
+  margin-bottom: 10px;
+}
+.lib-packs-hint {
+  font-size: 12px;
+  opacity: 0.85;
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
+.lib-packs-hint code {
+  font-size: 11.5px;
+  padding: 1px 4px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+.lib-packs-link {
+  display: inline-block;
+  padding: 6px 12px;
+  background: rgba(255, 140, 30, 0.27);
+  border: 1px solid rgba(255, 140, 30, 0.54);
+  border-radius: 6px;
+  color: inherit;
+  font-size: 12px;
+  text-decoration: none;
+  margin-bottom: 12px;
+}
+.lib-packs-link:hover { background: rgba(255, 140, 30, 0.39); }
+.lib-packs-link-secondary {
+  margin-left: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--border);
+}
+.lib-packs-note {
+  font-size: 11px;
+  opacity: 0.55;
+  line-height: 1.5;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(255,255,255,0.08);
+}
+
+/* v2.3.0-beta: pack browser tiles. One row per pack pulled from
+   the discovery manifest. Status badge swaps style based on
+   installed / update-available / not-installed. */
+.lib-packs-actions {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin-bottom: 10px;
+}
+.lib-packs-status {
+  font-size: 11.5px;
+  opacity: 0.65;
+  margin: 6px 0 8px;
+}
+.lib-packs-list { display: flex; flex-direction: column; gap: 6px; }
+.pack-tile {
+  display: grid;
+  /* v2.3.0-beta.2: preview thumb column added. Pack tile now reads
+     as [preview] [text] [action] left-to-right, matching the
+     preset slot pattern. */
+  grid-template-columns: 96px 1fr auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12.5px;
+}
+.pack-tile .pack-preview {
+  grid-row: 1 / span 3;
+  width: 96px; height: 54px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #0c0e13 center/cover no-repeat;
+}
+.pack-tile .pack-name { font-weight: 600; }
+.pack-tile .pack-meta {
+  grid-column: 2;
+  font-size: 11.5px;
+  opacity: 0.7;
+  line-height: 1.4;
+}
+.pack-tile .pack-desc {
+  grid-column: 2;
+  font-size: 11.5px;
+  opacity: 0.78;
+  line-height: 1.4;
+}
+.pack-tile .pack-action { grid-row: 1 / span 3; align-self: center; }
+.pack-badge {
+  display: inline-block;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  margin-left: 8px;
+  border-radius: 999px;
+  background: rgba(255, 140, 30, 0.15);
+  border: 1px solid rgba(255, 140, 30, 0.33);
+  color: #b8d2f0;
+  vertical-align: middle;
+}
+.pack-badge.installed {
+  background: rgba(85, 200, 130, 0.18);
+  border-color: rgba(85, 200, 130, 0.55);
+  color: #9ddcb4;
+}
+.pack-badge.update {
+  background: rgba(255, 180, 70, 0.2);
+  border-color: rgba(255, 180, 70, 0.55);
+  color: #ffd486;
+}
+
+/* v2.3.0-beta.1: preset slot redesign. Pre-v2.3.0-beta.1 the
+   thumbnail was a tiny 80×45 chip that lost in the row layout —
+   hard to read what was saved without the text summary. Now the
+   thumb is the dominant visual element (160×90 = the canvas's
+   native render size, no down-clamp), name + summary stack to
+   the right of it, action buttons go on the far right. Empty
+   slots show a dashed border so they still read as "tap to save
+   here" without needing a real preview. */
+.preset-slot {
+  display: grid;
+  grid-template-columns: 160px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  margin-top: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+.preset-slot .thumb {
+  width: 160px; height: 90px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #0c0e13;
+  display: block;
+}
+.preset-slot.empty .thumb {
+  opacity: 0.5;
+  border-style: dashed;
+  border-color: rgba(255,255,255,0.18);
+}
+.preset-slot .preset-text {
+  display: flex; flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.preset-slot .name {
+  font-weight: 700;
+  color: var(--text);
+  text-transform: uppercase; letter-spacing: 0.08em;
+  font-size: 11.5px;
+  opacity: 0.85;
+}
+.preset-slot .summary {
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.preset-slot.empty .summary { font-style: italic; opacity: 0.55; }
+.preset-slot .actions {
+  display: flex; gap: 4px; flex: 0 0 auto;
+  align-self: center;
+}
+.preset-slot .actions .btn {
+  padding: 4px 10px; font-size: 11px;
+}
+
+#toast {
+  position: fixed; bottom: 20px; right: 20px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  padding: 10px 14px; border-radius: 6px;
+  font-size: 12.5px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  display: none; max-width: 380px;
+  z-index: 200;
+}
+#toast.good { border-color: #2f5a35; color: #b8efb8; }
+#toast.bad  { border-color: #6a2828; color: #ffb8b8; }
+#toast .toast-undo-btn {
+  margin-left: 12px;
+  background: transparent;
+  border: 1px solid currentColor;
+  color: inherit;
+  border-radius: 4px;
+  padding: 2px 10px;
+  font-size: 11px;
+  cursor: pointer;
+  vertical-align: middle;
+}
+#toast .toast-undo-btn:hover { background: rgba(255,255,255,0.08); }
+
+/* ═══════════════════════════════════════════════════════════════
+   v2.2.0-beta · Configurator v3 visual overhaul
+   ───────────────────────────────────────────────────────────────
+   • horizontal section-tabs → vertical sidebar in .app-shell flex
+   • tighter card / row styling, fewer borders, cleaner type
+   • section heads are small uppercase eyebrows, not bordered bars
+   ═══════════════════════════════════════════════════════════════ */
+
+.app-shell {
+  display: flex;
+  align-items: flex-start;
+  gap: 22px;
+  max-width: 1240px;
+  margin: 14px auto 0;
+  padding: 0 22px;
+}
+.app-shell > .shell-main > main,
+.app-shell > main {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* v2.4.4-beta.23: the screen picker moved into .shell-main, so the
+   only sticky element left above the app-shell is the header
+   (~46 px). The old 100 px allowed for a screen-picker band that is
+   no longer there and left a visible gap. */
+.shell-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#section-tabs {
+  flex: 0 0 196px;
+  position: sticky;
+  top: 56px;
+  margin: 0;
+  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: none;
+  border: none;
+  /* v2.4.4-beta.31: opaque, and above the cards.
+     This rule overrides the horizontal-band defaults further up, and
+     it dropped both the background and the z-index. A sticky element
+     with neither still sticks, but cards scroll straight through it:
+     the card headings appeared over the sidebar, the screen strip and
+     the page header. Reported as "kattegorie Ueberschriften
+     ueberblenden auch die Screens oder auch den header".
+     z-index 8 matches .tabs — same band, same layer, both below the
+     header's 10. */
+  background: var(--bg);
+  z-index: 8;
+}
+#section-tabs .stab {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  padding: 9px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+#section-tabs .stab.active {
+  border: 1px solid var(--border);
+  background: var(--accent-bg);
+  color: #ffd7a8;
+}
+#section-tabs .stab svg {
+  width: 15px; height: 15px;
+  opacity: 0.85;
+}
+#section-tabs .stab.active svg { opacity: 1; }
+
+/* Cards lose the heavy borders; rely on whitespace + bg tone. */
+main section.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 14px;
+  padding: 14px 16px 6px;
+}
+main section.card > header.section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0 10px;
+  margin-bottom: 4px;
+  border-bottom: none;
+  cursor: pointer;
+  /* position:relative is only here to anchor the ::before accent bar.
+     Without a z-index it still creates a positioned element, which
+     paints above the sticky navs (they carry z-index 8 but sit
+     earlier in the document) — so card headings slid over the section
+     list, the screen tabs and the page header while scrolling.
+     Reported twice: "kattegorie Ueberschriften ueberblenden auch die
+     Screens oder auch den header" and "ueber screens das gleiche".
+     z-index 0 keeps the anchor and puts the heading back under both
+     navs. */
+  position: relative;
+  z-index: 0;
+}
+main section.card > header.section-head::before {
+  content: "";
+  width: 3px;
+  height: 14px;
+  background: var(--accent);
+  border-radius: 2px;
+  flex: 0 0 auto;
+  opacity: 0.85;
+}
+main section.card > header.section-head h2 {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  text-transform: none;
+  color: var(--text);
+  margin: 0;
+  flex: 1 1 auto;
+}
+main section.card > header.section-head .chev {
+  color: var(--text-dim);
+  font-size: 11px;
+  margin: 0;
+  order: 2;
+  opacity: 0.6;
+  transition: transform 0.15s;
+}
+main section.card.collapsed > header.section-head .chev {
+  transform: rotate(-90deg);
+}
+main section.card.collapsed > .body { display: none; }
+main section.card .body { padding: 4px 0 8px; }
+
+/* v2.2.0-beta wave 3: collapsible sub-blocks inside the Integrations
+   System card (OpenRGB output / OpenRGB SDK / sACN / MQTT / API /
+   Plugins / per-screen colour source). Each is its own <details>
+   so the Integrations tab opens with only the always-relevant
+   System block expanded; everything else is one click away but
+   doesn't dominate the scroll on first open. */
+details.integration-block {
+  border-top: 1px solid var(--border, #2a2a2a);
+  padding: 12px 0 4px;
+  margin-top: 4px;
+}
+details.integration-block > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  user-select: none;
+}
+details.integration-block > summary::-webkit-details-marker { display: none; }
+details.integration-block > summary::before {
+  content: "▸";
+  font-size: 11px;
+  opacity: 0.55;
+  transition: transform 0.15s;
+  display: inline-block;
+  width: 12px;
+}
+details.integration-block[open] > summary::before {
+  transform: rotate(90deg);
+}
+details.integration-block > summary h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+details.integration-block > *:not(summary) {
+  margin-top: 8px;
+}
+details.integration-block > .hint:first-of-type {
+  margin-top: 10px;
+}
+
+/* Tighter rows. */
+main section.card .row {
+  margin: 4px 0;
+  padding: 3px 0;
+}
+main section.card .row > label {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+main section.card .hint {
+  font-size: 11.5px;
+  line-height: 1.55;
+  opacity: 0.7;
+  padding: 0 0 4px;
+  margin: 0 0 8px;
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+}
+/* Inline summary text next to a row's button — no fixed narrow
+   column, just sits where it sits without weird wrapping. */
+main section.card .row .val {
+  flex: 0 1 auto;
+  text-align: left;
+  color: var(--text-dim);
+  font-size: 12px;
+  padding-left: 4px;
+  white-space: nowrap;
+}
+/* v2.2.0-beta wave 2: Library filter section — unified grid with
+   consistent chip styling across category / source / tags rows. */
+.lib-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 14px;
+  padding: 10px 12px;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.lib-filters-row {
+  display: grid;
+  grid-template-columns: 60px 1fr;
+  align-items: center;
+  gap: 10px;
+}
+.lib-filters-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.lib-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  border: none !important;
+  padding: 0 !important;
+}
+.lib-chips > button,
+.lib-chips > .lib-tag-chip,
+.lib-chips > .lib-filter-chip,
+.lib-chips > .lib-pack-chip {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  background: var(--panel-2);
+  color: var(--text-dim);
+  border: 1px solid var(--border) !important;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  margin: 0;
+}
+.lib-chips > button:hover,
+.lib-chips > .lib-tag-chip:hover,
+.lib-chips > .lib-filter-chip:hover,
+.lib-chips > .lib-pack-chip:hover {
+  color: var(--text);
+  border-color: rgba(255, 157, 46, 0.6) !important;
+}
+.lib-chips > button.active,
+.lib-chips > .lib-tag-chip.active,
+.lib-chips > .lib-filter-chip.active,
+.lib-chips > .lib-pack-chip.active {
+  background: rgba(255, 140, 30, 0.27);
+  border-color: rgba(255, 157, 46, 0.9) !important;
+  color: #fff;
+}
+/* Hide rows that have no chips so we don't see empty label rows. */
+.lib-filters-row:has(.lib-chips:empty) { display: none; }
+
+/* v2.2.0-beta: declutter the screen-tabs row. Gear icons + mirror
+   badges + count-picker were visually noisy and unclear at first
+   glance. Per-screen settings (Span/Mirror/Reset) reach the same
+   popover via right-click on the tab — tooltip hints at it. The
+   screen-count picker moves into the System tab as a regular row. */
+.tab-gear { display: none !important; }
+.tab .tab-mirror-badge { display: none !important; }
+/* v2.3.0-beta.1: screen-count picker moved BACK from the System
+   tab card mirror into the header bar (next to Vorschau / Tour /
+   Builder öffnen). The .screencount-pick-in-header variant below
+   is what the header version uses; the .screencount-pick-in-card
+   System-tab mirror is now redundant and hidden. The tab-strip
+   fallback (no header anchor) also stays hidden — header is the
+   only canonical home now. */
+.screencount-pick { display: none !important; }
+.screencount-pick.screencount-pick-in-card { display: none !important; }
+.screencount-pick.screencount-pick-in-header {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  padding: 0 4px;
+  margin-right: 4px;
+  color: var(--text);
+}
+.screencount-pick.screencount-pick-in-header .lbl {
+  font-size: 11px;
+  opacity: 0.6;
+  margin-right: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.screencount-pick.screencount-pick-in-header .sc-btn {
+  min-width: 28px; padding: 3px 8px;
+  font-size: 12px;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.screencount-pick.screencount-pick-in-header .sc-btn:hover {
+  background: var(--panel-2);
+}
+.screencount-pick.screencount-pick-in-header .sc-btn.active {
+  background: rgba(255, 140, 30, 0.33);
+  border-color: rgba(255, 140, 30, 0.54);
+}
+/* v2.2.0-beta: maximize button removed — floating preview mode
+   covers the same use-case now and the maximize CSS broke when
+   the wrap was already DOM-moved to body level. */
+.live-preview-maximize { display: none !important; }
+/* Overview thumbnails strip was inconsistent: hidden at 1 screen,
+   visible at 2+. With the floating preview + BG thumbnail in the
+   Look tab the strip is redundant. */
+#overview-card { display: none !important; }
+.tab[title]:not([title=""]):hover::after {
+  content: attr(title);
+  position: absolute;
+  bottom: -20px; left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.85);
+  color: #fff;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+  z-index: 100;
+}
+
+/* Slim down the header. Smaller h1, less vertical padding, tighter
+   button row. Keeps everything functional but reads as a chrome
+   bar instead of a page banner. */
+header {
+  padding: 10px 22px;
+  gap: 10px;
+}
+header h1 {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+header .btn { padding: 5px 10px; font-size: 12.5px; }
+header .conn { font-size: 11.5px; padding: 2px 8px; }
+
+/* v2.2.0-beta: dedicated floating preview window — its own iframe,
+   completely independent from the Widgets-tab inline preview. */
+#header-toggle-preview.active {
+  background: var(--accent-bg);
+  color: #ffd7a8;
+}
+.floating-preview {
+  display: none;
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  width: 520px;
+  max-width: calc(100vw - 32px);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+  z-index: 9300;
+  overflow: hidden;
+}
+.floating-preview.show { display: block; }
+.floating-preview-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.floating-preview-title { flex: 1; }
+.floating-preview-close {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.floating-preview-close:hover {
+  background: rgba(180, 50, 50, 0.6);
+  color: #fff;
+}
+.floating-preview-frame {
+  position: relative;
+  width: 100%;
+  background: #000;
+  overflow: hidden;
+}
+.floating-preview-frame iframe {
+  position: absolute; left: 0; top: 0;
+  transform-origin: 0 0;
+  border: none;
+  background: #000;
+}
+
+/* Current-background preview tile in the Look tab. */
+.bg-current-row {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  margin: 6px 0 14px;
+}
+.bg-current-thumb {
+  flex: 0 0 200px;
+  aspect-ratio: 16 / 9;
+  background: #0c0e13 center/cover no-repeat;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.12s, transform 0.12s;
+}
+.bg-current-thumb:hover {
+  border-color: rgba(255, 157, 46, 0.9);
+  transform: translateY(-1px);
+}
+.bg-current-thumb-label {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 4px 8px;
+  background: linear-gradient(to top,
+                rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0));
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: left;
+}
+.bg-current-meta {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+.bg-current-cta { align-self: flex-start; }
+
+/* Narrow viewport — collapse sidebar to a horizontal pill row. */
+@media (max-width: 760px) {
+  .app-shell {
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 10px;
+  }
+  #section-tabs {
+    position: sticky;
+    top: 60px;
+    flex: 0 0 auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 4px 0;
+    background: var(--bg);
+    z-index: 8;
+  }
+  #section-tabs .stab {
+    flex: 0 0 auto;
+    width: auto;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   v2.7.0-beta.1 · dashboard shell
+   ───────────────────────────────────────────────────────────────
+   • full-height sidebar (#section-tabs) with brand, sections,
+     links and the version at its foot
+   • the page header is the top bar of the right column and carries
+     the house button + screen tabs as views
+   • status chips under it, then the cards; Übersicht = #home-dash
+   Last in the sheet on purpose: it overrides the v2.2 overhaul.
+   ═══════════════════════════════════════════════════════════════ */
+html, body {
+  font-family: Roboto, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  font-size: 13.5px;
+}
+.app-shell {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+}
+.shell-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#section-tabs {
+  flex: 0 0 248px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: none;
+  border-right: 1px solid #24262c;
+  background: #18191d;
+  z-index: 8;
+}
+.side-brand {
+  flex: none;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid #24262c;
+}
+.side-brand .brand-logo { height: 26px; width: auto; margin: 0; flex: none; }
+.side-brand h1 { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.25; }
+.side-items { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.side-group { display: flex; flex-direction: column; gap: 2px; padding: 8px; }
+.side-extra { border-top: 1px solid #24262c; }
+.side-bottom { margin-top: auto; border-top: 1px solid #24262c; }
+#section-tabs .stab {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  margin: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+#section-tabs .stab:hover { background: rgba(255, 255, 255, 0.05); color: var(--text); }
+#section-tabs .stab svg {
+  width: 22px; height: 22px; flex: none;
+  stroke: var(--text-dim); fill: none;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  opacity: 1;
+}
+#section-tabs .stab.active {
+  border: 0;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-weight: 500;
+}
+#section-tabs .stab.active svg { stroke: var(--accent); }
+.side-version { display: flex; align-items: center; gap: 12px; padding: 8px 10px 4px; }
+.side-ver-badge {
+  width: 30px; height: 30px; flex: none;
+  border-radius: 50%;
+  background: var(--panel-2);
+  color: var(--accent);
+  font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.side-ver-text { display: flex; flex-direction: column; font-size: 13px; min-width: 0; }
+
+/* Top bar. Scoped to the shell's own header: a bare `header` rule
+   would also hit every card's header.section-head. */
+.shell-main > header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 56px;
+  padding: 0 12px;
+  gap: 6px;
+  display: flex;
+  align-items: center;
+  background: var(--bg);
+  border-bottom: 1px solid #1d1f24;
+}
+.home-tab {
+  align-self: stretch;
+  width: 56px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.home-tab svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linejoin: round; }
+.home-tab:hover { color: var(--text); }
+.home-tab.active { color: #fff; border-bottom-color: var(--accent); }
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  align-self: stretch;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+  background: var(--bg);
+}
+.tab {
+  position: relative;
+  z-index: 0;
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 14px;
+}
+.tab::before {
+  content: "";
+  width: 18px; height: 18px; flex: none;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='12' rx='1'/%3E%3Cpath d='M8 20h8M12 16v4'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='12' rx='1'/%3E%3Cpath d='M8 20h8M12 16v4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.tab:hover { color: var(--text); background: rgba(255, 255, 255, 0.03); }
+.tab .tab-text { white-space: nowrap; }
+.tab.active { background: transparent; color: #fff; border-bottom-color: var(--accent); }
+/* On the Übersicht the house is the active view, not a screen. */
+body.on-home .tab.active { color: var(--text-dim); border-bottom-color: transparent; }
+.tab.inactive { display: none; }
+/* Tour, What's new and Builder moved to the sidebar; the header
+   controls stay in the DOM because the sidebar links forward to them. */
+#header-replay-tour, #header-whats-new, .shell-main > header a[href="/builder"] { display: none; }
+.shell-main > header .btn { background: transparent; border-color: transparent; }
+.shell-main > header .btn:hover { background: rgba(255, 255, 255, 0.06); }
+
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #1a1006; font-weight: 600; }
+.btn.primary:hover { background: #ffb15a; }
+
+/* Status chips. */
+.status-chips {
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+  padding: 16px 24px 0;
+}
+.status-chips:empty { display: none; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 14px 6px 10px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font: inherit;
+}
+button.chip { cursor: pointer; }
+button.chip:hover { border-color: #3a3d45; }
+.chip-dot { width: 8px; height: 8px; border-radius: 50%; background: #6b7080; flex: none; }
+.chip-ok .chip-dot { background: #3ecf8e; }
+.chip-warn .chip-dot { background: var(--warn); }
+.chip-text { display: flex; flex-direction: column; line-height: 1.15; text-align: left; }
+.chip-label { font-size: 10px; color: var(--text-dim); }
+.chip-val { font-size: 12px; font-weight: 700; }
+
+/* Content column + cards. */
+.app-shell > .shell-main > main {
+  width: 100%;
+  max-width: 1560px;
+  margin: 0 auto;
+  padding: 20px 24px 48px;
+}
+main section.card {
+  background: var(--panel);
+  border: 1px solid #25272d;
+  border-radius: 12px;
+  padding: 16px 18px 8px;
+  margin-bottom: 16px;
+  break-inside: avoid;
+}
+/* The sheet's bare `header` rule (page chrome) also matches card
+   heads; undo its band background, border and sticky offset here. */
+main section.card > header.section-head {
+  position: relative;
+  z-index: 0;
+  top: auto;
+  padding: 2px 0 12px;
+  background: transparent;
+  border: 0;
+}
+main section.card > header.section-head::before { display: none; }
+main section.card > header.section-head h2 { font-size: 16px; font-weight: 500; }
+/* Two columns for the long tabs on wide screens, dashboard style.
+   Anything in <main> that is not a card spans both. */
+@media (min-width: 1360px) {
+  main[data-active-tab="appearance"],
+  main[data-active-tab="system"] { column-count: 2; column-gap: 20px; }
+  main[data-active-tab] > :not(section.card) { column-span: all; }
+}
+
+/* Übersicht. */
+.home-dash { display: none; }
+main[data-active-tab="home"] .home-dash {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.hd-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.hd-h {
+  margin: 10px 0 2px;
+  font-size: 16px; font-weight: 500;
+  display: flex; align-items: center; gap: 10px;
+  color: var(--text);
+}
+.hd-col > .hd-h:first-child { margin-top: 0; }
+.hd-ico {
+  width: 22px; height: 22px; flex: none;
+  stroke: #c9ccd2; fill: none;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.hd-h .hd-ico { width: 18px; height: 18px; }
+.hd-sub { font-size: 12px; color: var(--text-dim); margin: 0; }
+.hd-card {
+  background: var(--panel);
+  border: 1px solid #25272d;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.hd-look-head { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-dim); }
+.hd-look-thumb {
+  height: 150px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #0b0c10 center / cover no-repeat;
+  display: flex; align-items: flex-end;
+  padding: 10px 12px;
+  color: #fff; font: inherit; text-align: left;
+  cursor: pointer;
+}
+.hd-look-name { font-size: 18px; font-weight: 500; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85); }
+.hd-thumbs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.hd-thumbs.multi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hd-thumbs .hd-look-thumb { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 2px; }
+.hd-thumbs.multi .hd-look-thumb { height: 104px; }
+.hd-thumbs.multi .hd-look-name { font-size: 13px; }
+.hd-look-screen { font-size: 11px; color: #e8e9ec; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); }
+.hd-look-thumb.active { border-color: var(--accent); }
+.hd-look-name { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hd-search {
+  display: flex; align-items: center; gap: 10px;
+  height: 44px; padding: 0 12px;
+  background: #15161a;
+  border-radius: 8px;
+  border-bottom: 1px solid #3a3d45;
+}
+.hd-search:focus-within { border-bottom-color: var(--accent); }
+.hd-search .hd-ico { width: 18px; height: 18px; stroke: var(--text-dim); }
+.hd-search input { flex: 1; min-width: 0; background: none; border: 0; color: var(--text); font: inherit; font-size: 14px; outline: none; }
+.hd-search-results { display: flex; flex-direction: column; gap: 2px; }
+.hd-search-results:empty { display: none; }
+.hd-hit {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  padding: 8px 10px;
+  border: 0; border-radius: 8px;
+  background: none; color: var(--text);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.hd-hit:hover, .hd-hit:focus-visible { background: rgba(255, 255, 255, 0.05); }
+.hd-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.hd-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 16px 8px;
+  background: var(--panel);
+  border: 1px solid #25272d;
+  border-radius: 12px;
+  color: var(--text);
+  font: inherit; font-size: 13px; font-weight: 700;
+  cursor: pointer;
+}
+.hd-tile-ico { width: 26px; height: 26px; fill: none; stroke: var(--text-dim); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hd-tone-accent .hd-tile-ico { stroke: var(--accent); }
+.hd-tone-blue .hd-tile-ico { stroke: #7ec8ff; }
+.hd-tone-yellow .hd-tile-ico { stroke: #ffd34d; }
+.hd-tile:hover, .hd-row:hover { border-color: #3a3d45; background: #202127; }
+.hd-list { display: flex; flex-direction: column; gap: 8px; }
+.hd-row {
+  display: flex; align-items: center; gap: 16px;
+  width: 100%; min-height: 60px;
+  padding: 6px 14px 6px 16px;
+  background: var(--panel);
+  border: 1px solid #25272d;
+  border-radius: 12px;
+  color: var(--text);
+  font: inherit; text-align: left;
+  cursor: pointer;
+}
+.hd-row-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.hd-row-title { font-size: 15px; font-weight: 500; }
+.hd-row .hd-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hd-chev { width: 18px; height: 18px; flex: none; stroke: #6b7080; fill: none; stroke-width: 2; stroke-linecap: round; }
+.hd-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: #6b7080; }
+.hd-dot.ok { background: #3ecf8e; }
+.hd-flow { flex-direction: row; align-items: center; gap: 0; padding: 20px 14px; }
+.hd-node { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 80px; flex: none; }
+.hd-ring {
+  width: 62px; height: 62px;
+  border-radius: 50%;
+  border: 2px solid #6b7080;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; text-align: center;
+}
+.hd-node.ok .hd-ring { border-color: #3ecf8e; }
+.hd-node.accent .hd-ring { border-color: var(--accent); }
+.hd-link { flex: 1; min-width: 12px; height: 2px; background: #3a3d45; }
+.hd-link.ok { background: #3ecf8e; }
+.hd-preview .btn { align-self: flex-start; }
+.hd-ql-head { margin-top: 4px; }
+.hd-looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.hd-look-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 8px 4px;
+  border: 1px solid transparent; border-radius: 8px;
+  background: none; color: var(--text);
+  font: inherit; font-size: 12px; text-align: center;
+  cursor: pointer;
+}
+.hd-look-btn:hover { background: rgba(255, 255, 255, 0.04); border-color: var(--border); }
+.hd-look-swatch { width: 48px; height: 30px; border-radius: 6px; opacity: 0.85; }
+/* One-shot highlight after a jump from the Übersicht. */
+.hd-flash { animation: hdFlash 1.4s ease-out 1; }
+@keyframes hdFlash {
+  0%   { box-shadow: 0 0 0 2px var(--accent); }
+  100% { box-shadow: 0 0 0 2px transparent; }
+}
+
+/* Narrow windows: the sidebar becomes a scrolling row on top. */
+@media (max-width: 900px) {
+  .app-shell { flex-direction: column; }
+  #section-tabs { flex: none; height: auto; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid #24262c; }
+  .side-brand, .side-version { display: none; }
+  .side-items, .side-group { flex-direction: row; }
+  .side-extra, .side-bottom { border-top: 0; margin-top: 0; }
+  #section-tabs .stab { width: auto; white-space: nowrap; }
+  .shell-main > header { position: static; overflow-x: auto; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   v2.7.0-beta.2 · card interiors
+   ───────────────────────────────────────────────────────────────
+   • checkboxes → switches, label left / switch right, list rows
+   • filled fields, orange sliders, short selects → segments
+   The switch knob is a background gradient rather than ::before,
+   which inputs do not render in every engine.
+   ═══════════════════════════════════════════════════════════════ */
+main input[type="checkbox"]:not(.mode-toggle-input) {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  width: 36px; height: 20px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  vertical-align: middle;
+  background-color: #3a3d45;
+  background-image: radial-gradient(circle, #e8e9ec 0 6.5px, transparent 7px);
+  background-repeat: no-repeat;
+  background-size: 18px 18px;
+  background-position: 1px 50%;
+  transition: background-position 0.15s, background-color 0.15s;
+}
+main input[type="checkbox"]:not(.mode-toggle-input):checked {
+  background-color: var(--accent);
+  background-image: radial-gradient(circle, #fff 0 6.5px, transparent 7px);
+  background-position: 17px 50%;
+}
+main input[type="checkbox"]:not(.mode-toggle-input):focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+main input[type="checkbox"]:disabled { opacity: 0.4; cursor: not-allowed; }
+
+main .check-row {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  margin: 0;
+}
+main .check-row label { flex: 1; color: var(--text); font-size: 13.5px; cursor: pointer; }
+/* Hints under a switch used to indent past the checkbox (inline
+   margin-left: 22px); the switch now sits on the right. */
+main .check-row + .hint { margin-left: 0 !important; margin-top: -6px !important; }
+
+main section.card .row { min-height: 44px; margin: 0; padding: 2px 0; }
+main section.card .row > label { flex: 0 0 150px; color: var(--text); font-size: 13px; }
+main section.card .row .val { color: var(--text-dim); }
+
+/* Filled fields. */
+main section.card select,
+main section.card input[type="text"],
+main section.card input[type="number"],
+main section.card input[type="search"],
+main section.card input[type="url"],
+main section.card input[type="password"],
+main section.card textarea {
+  min-height: 36px;
+  padding: 6px 10px;
+  background: #15161a;
+  color: var(--text);
+  border: 1px solid transparent;
+  border-bottom-color: #3a3d45;
+  border-radius: 8px;
+  font: inherit;
+  outline: none;
+}
+main section.card select:focus,
+main section.card input:not([type="checkbox"]):not([type="range"]):focus,
+main section.card textarea:focus { border-bottom-color: var(--accent); }
+
+/* Sliders. */
+main input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: #3a3d45;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+main input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--accent);
+}
+main input[type="range"]::-moz-range-thumb {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--accent);
+}
+main input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+
+/* Segmented control built from a short <select> (buildSegments). The
+   select stays in the DOM as the source of truth. */
+.seg-source { display: none !important; }
+.seg {
+  flex: 1; min-width: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 4px;
+  background: #15161a;
+  border-radius: 10px;
+}
+.seg button {
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: #c9ccd2;
+  font: inherit; font-size: 12.5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  cursor: pointer;
+}
+.seg button:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+.seg button.on { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+.seg button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Buttons and hints inside cards. */
+main section.card .btn {
+  border-radius: 8px;
+  background: var(--panel-2);
+  border-color: #33353d;
+  padding: 7px 14px;
+}
+main section.card .btn:hover { background: #2c2e35; }
+.btn { text-decoration: none; }
+main section.card .btn.primary { background: var(--accent); border-color: var(--accent); color: #1a1006; }
+main section.card .btn.danger { background: #2a1a1c; border-color: #5a2a2a; color: var(--danger); }
+.hint { background: #1a1b20; border-color: var(--border); color: #b9bdc6; }
+
+/* Effect tiles as cards. */
+.ambient-tile, .fx-tile { border-radius: 12px; border-color: #25272d; }
+.fx-tile { background: var(--panel-2); }
+.fx-tile.active, .ambient-tile.active { border-color: var(--accent); }
+details.integration-block { border-top-color: #25272d; }
+
+/* ═══ v2.7.0-beta.4 · Appearance sub-pages ═══ */
+main[data-active-tab="appearance"][data-sub="background"] section.card[data-sub]:not([data-sub="background"]),
+main[data-active-tab="appearance"][data-sub="looks"] section.card[data-sub]:not([data-sub="looks"]),
+main[data-active-tab="appearance"][data-sub="glow"] section.card[data-sub]:not([data-sub="glow"]),
+main[data-active-tab="appearance"][data-sub="effects"] section.card[data-sub]:not([data-sub="effects"]) {
+  display: none;
+}
+/* A sub-page holds one to three cards: one column, readable width. */
+@media (min-width: 1360px) {
+  main[data-active-tab="appearance"] { column-count: 1; }
+}
+.app-shell > .shell-main > main[data-active-tab="appearance"] { max-width: 1100px; }
+#section-tabs .stab.stab-sub {
+  height: 36px;
+  padding-left: 52px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+#section-tabs .stab.stab-sub:hover { color: var(--text); }
+#section-tabs .stab.stab-sub.active { background: var(--accent-bg); color: var(--accent); font-weight: 500; }
+/* The parent of an active sub-page: orange text, no fill — the fill
+   marks the sub-page itself. */
+#section-tabs .stab.has-sub-active { background: transparent; }
+@media (max-width: 900px) {
+  #section-tabs .stab.stab-sub { padding-left: 12px; }
+}
