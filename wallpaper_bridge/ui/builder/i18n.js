@@ -206,7 +206,7 @@ const TRANSLATIONS = {
                           de: "Anzahl Bildschirme + Anordnung wählen. Jede Kachel ist ein eigener Slot — eine gefüllte Kachel anklicken und „Im Haupteditor öffnen“ wählen, um Auto-Cut / Pinsel / Farbpicker nur auf diesem Bild zu nutzen." },
   "wall.hint4":         { en: "Start here. Tell the Builder how the bridge-reported screens map to real monitors (a 5120×1440 screen might actually be a 2-monitor span). Each resulting tile is its own slot — click an empty tile to load an image, click a filled tile to edit it in the main canvas. Apply rebuilds one image per bridge screen, composited from your tiles.",
                           de: "Hier starten. Sag dem Builder, wie die vom Bridge gemeldeten Bildschirme zu echten Monitoren passen (ein 5120×1440-Schirm kann in Wahrheit ein 2-Monitor-Span sein). Jede daraus entstehende Kachel ist ein eigener Slot — leere Kachel anklicken um Bild zu laden, gefüllte Kachel anklicken um sie im Haupteditor zu bearbeiten. „Apply“ setzt pro Bridge-Schirm ein Composite-Bild aus deinen Kacheln zusammen." },
-  "setup.bridge_screen": { en: "Screen {n}", de: "Screen {n}" },
+  "setup.bridge_screen": { en: "Screen {n}", de: "Bildschirm {n}" },
   "setup.mode.single":  { en: "1 monitor (use as-is)",
                           de: "1 Monitor (so verwenden)" },
   "setup.mode.span_h":  { en: "2 monitors — horizontal span",

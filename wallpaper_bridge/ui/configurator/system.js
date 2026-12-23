@@ -737,7 +737,7 @@ function renderSystemSection() {
       const btn = document.createElement("button");
       btn.className = "btn";
       btn.type = "button";
-      btn.style.cssText = "font-size:11px; padding:2px 8px;";
+      btn.style.cssText = "font-size: var(--fs-xs); padding:2px 8px;";
       btn.textContent = isLine ? "Line ↔" : "Point ●";
       btn.title = isLine
         ? "Switch to point mode (single sample replicated across all LEDs)"

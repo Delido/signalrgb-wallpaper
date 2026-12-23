@@ -226,11 +226,13 @@ function applyPreviewSize() {
   _previewScale = containerW / _previewW;
   els.layoutPreview.style.width  = "100%";
   els.layoutPreview.style.height = Math.round(_previewH * _previewScale) + "px";
-  const source = (settings.viewportW && settings.viewportH)
-    ? ("monitor · " + settings.viewportW + " × " + settings.viewportH + " px")
-    : "no wallpaper connected — assuming 1920 × 1080";
-  els.previewStat.textContent =
-    "scaled to fit · canvas " + _previewW + " × " + _previewH + " px · " + source;
+  const known = settings.viewportW && settings.viewportH;
+  els.previewStat.textContent = t(
+    known ? "widgets.canvas_size" : "widgets.canvas_unknown", { w: _previewW, h: _previewH });
+  // The real picture behind the boxes, dimmed, so placement can be
+  // judged without the live preview.
+  const url = _hdThumbUrl(settings.bgImageUrl || settings.bgImage);
+  els.layoutPreview.style.setProperty("--stage-bg", url ? `url("${url}")` : "none");
 }
 
 function renderLayoutPreview() {

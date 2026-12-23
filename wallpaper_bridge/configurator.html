@@ -839,123 +839,111 @@
       <span class="chev">▾</span>
       <h2 data-i18n="section.widgets">Widgets</h2>
     </header>
-    <div class="body">
-
-      <div class="lock-bar" id="lock-bar">
-        <div class="lock-state">
-          <span class="dot"></span>
-          <div>
-            <div class="lock-label" id="lock-label">Widgets locked</div>
-            <div class="lock-hint" id="lock-hint">Drag and resize are off. Click to unlock.</div>
+    <!-- Picture on the left, everything that changes it on the right. -->
+    <div class="body widgets-layout">
+      <div class="widgets-stage">
+        <div class="lock-bar" id="lock-bar">
+          <div class="lock-state">
+            <span class="dot"></span>
+            <div>
+              <div class="lock-label" id="lock-label">Widgets locked</div>
+              <div class="lock-hint" id="lock-hint">Drag and resize are off. Click to unlock.</div>
+            </div>
+          </div>
+          <button class="btn toggle" id="lock-toggle">Unlock to edit</button>
+        </div>
+        <div class="layout-preview-wrap">
+          <div class="layout-preview-head">
+            <span data-i18n="widgets.preview.head">Layout preview · drag widgets to position</span>
+            <span class="preview-tools">
+              <label>
+                <input type="checkbox" id="snap-toggle">
+                <span data-i18n="widgets.preview.snap">Snap to grid</span>
+              </label>
+              <select id="snap-step" title="Grid step (CSS pixels)">
+                <option value="10">10 px</option>
+                <option value="20" selected>20 px</option>
+                <option value="40">40 px</option>
+                <option value="80">80 px</option>
+              </select>
+              <span id="preview-stat"></span>
+            </span>
+          </div>
+          <div class="layout-preview locked" id="layout-preview"></div>
+        </div>
+        <div id="widget-list" class="widget-list"></div>
+        <div class="live-preview-wrap" id="live-preview-wrap">
+          <div class="layout-preview-head">
+            <span data-i18n="widgets.preview.live_head">Live preview · WYSIWYG iframe of the actual wallpaper page</span>
+            <span class="preview-tools">
+              <button class="btn" id="live-preview-refresh" type="button"
+                      data-i18n="widgets.preview.live_refresh">Reload preview</button>
+              <label>
+                <input type="checkbox" id="live-preview-toggle" checked>
+                <span data-i18n="widgets.preview.live_toggle">Show live preview</span>
+              </label>
+            </span>
+          </div>
+          <div class="live-preview-frame" id="live-preview-frame">
+            <iframe id="live-preview-iframe"
+                    title="Live wallpaper preview"
+                    loading="lazy"
+                    sandbox="allow-scripts allow-same-origin"></iframe>
+            <!-- v2.2.0-beta: maximize toggle. Click to blow the preview
+                 up to a viewport-sized overlay; click again or hit ESC
+                 to restore. Useful for seeing widget placement /
+                 ambient effects at full scale without leaving the
+                 Configurator. -->
+            <button type="button" id="live-preview-maximize"
+                    class="live-preview-maximize"
+                    title="Maximize preview">⛶</button>
           </div>
         </div>
-        <button class="btn toggle" id="lock-toggle">Unlock to edit</button>
       </div>
-
-      <div class="row" style="margin-top: 10px;">
-        <label for="widget-tile-style" data-i18n="widgets.tile.label">Tile style</label>
-        <select id="widget-tile-style">
-          <option value="off"   data-i18n="widgets.tile.off">Off — transparent overlays (v1.0 default)</option>
-          <option value="glass" data-i18n="widgets.tile.glass">Glass — frosted acrylic</option>
-          <option value="solid" data-i18n="widgets.tile.solid">Solid — opaque dark fill</option>
-          <option value="clear" data-i18n="widgets.tile.clear">Clear — minimal outline</option>
+      <div class="widgets-side">
+        <h3 data-i18n="widgets.add_label">Add a widget</h3>
+        <div class="add-grid" id="add-grid"></div>
+        <h3 data-i18n="widgets.look_label">Look</h3>
+        <div class="row">
+          <label for="widget-tile-style" data-i18n="widgets.tile.label">Tile style</label>
+          <select id="widget-tile-style">
+            <option value="off"   data-i18n="widgets.tile.off">Off — transparent overlays (v1.0 default)</option>
+            <option value="glass" data-i18n="widgets.tile.glass">Glass — frosted acrylic</option>
+            <option value="solid" data-i18n="widgets.tile.solid">Solid — opaque dark fill</option>
+            <option value="clear" data-i18n="widgets.tile.clear">Clear — minimal outline</option>
+          </select>
+        </div>
+        <div class="hint" id="widget-tile-hint" data-i18n="widgets.tile.hint">
+          Wraps every widget in a uniform container — same background, border, corner radius, padding, type scale.
+          Off keeps the v1.0 transparent-overlay look every existing user is already running.
+        </div>
+        <!-- v1.6.1-beta theme palette. Visual swatch grid — each tile
+             shows the theme's background + border + accent dot as a
+             live preview. Click to apply; active theme has a ring.
+             The hidden <select> mirrors the active choice for screen-
+             reader / keyboard accessibility + persistence. -->
+        <div class="row"><label data-i18n="widgets.theme.label">Theme</label></div>
+        <div id="widget-theme-grid">
+        </div>
+        <select id="widget-theme" style="display:none;">
+          <option value="default"     data-i18n="widgets.theme.default">Default — glow-tinted (v1.5)</option>
+          <option value="dracula"     data-i18n="widgets.theme.dracula">Dracula</option>
+          <option value="nord"        data-i18n="widgets.theme.nord">Nord</option>
+          <option value="tokyo-night" data-i18n="widgets.theme.tokyo">Tokyo Night</option>
+          <option value="catppuccin"  data-i18n="widgets.theme.catppuccin">Catppuccin Mocha</option>
+          <option value="solarized"   data-i18n="widgets.theme.solarized">Solarized Dark</option>
+          <option value="vintage-crt" data-i18n="widgets.theme.crt">Vintage CRT</option>
+          <option value="light"       data-i18n="widgets.theme.light">Light Mode</option>
+          <option value="gruvbox"     data-i18n="widgets.theme.gruvbox">Gruvbox Dark</option>
+          <option value="rose-pine"   data-i18n="widgets.theme.rose">Rose Pine</option>
+          <option value="cyberpunk"   data-i18n="widgets.theme.cyberpunk">Cyberpunk Neon ⚡</option>
         </select>
-      </div>
-      <div class="hint" id="widget-tile-hint" data-i18n="widgets.tile.hint" style="margin-top: 6px;">
-        Wraps every widget in a uniform container — same background, border, corner radius, padding, type scale.
-        Off keeps the v1.0 transparent-overlay look every existing user is already running.
-      </div>
-
-      <!-- v1.6.1-beta theme palette. Visual swatch grid — each tile
-           shows the theme's background + border + accent dot as a
-           live preview. Click to apply; active theme has a ring.
-           The hidden <select> mirrors the active choice for screen-
-           reader / keyboard accessibility + persistence. -->
-      <div class="row" style="margin-top: 12px;">
-        <label data-i18n="widgets.theme.label" style="font-weight:500;">Theme</label>
-      </div>
-      <div id="widget-theme-grid"
-           style="display:grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap:8px; margin-top:6px;">
-      </div>
-      <select id="widget-theme" style="display:none;">
-        <option value="default"     data-i18n="widgets.theme.default">Default — glow-tinted (v1.5)</option>
-        <option value="dracula"     data-i18n="widgets.theme.dracula">Dracula</option>
-        <option value="nord"        data-i18n="widgets.theme.nord">Nord</option>
-        <option value="tokyo-night" data-i18n="widgets.theme.tokyo">Tokyo Night</option>
-        <option value="catppuccin"  data-i18n="widgets.theme.catppuccin">Catppuccin Mocha</option>
-        <option value="solarized"   data-i18n="widgets.theme.solarized">Solarized Dark</option>
-        <option value="vintage-crt" data-i18n="widgets.theme.crt">Vintage CRT</option>
-        <option value="light"       data-i18n="widgets.theme.light">Light Mode</option>
-        <option value="gruvbox"     data-i18n="widgets.theme.gruvbox">Gruvbox Dark</option>
-        <option value="rose-pine"   data-i18n="widgets.theme.rose">Rose Pine</option>
-        <option value="cyberpunk"   data-i18n="widgets.theme.cyberpunk">Cyberpunk Neon ⚡</option>
-      </select>
-      <div class="hint" data-i18n="widgets.theme.hint" data-i18n-html style="margin-top: 6px;">
-        Repaints every widget at once with a coordinated colour
-        palette + font stack. Independent of <em>Tile style</em> above
-        — pick a shell variant for chrome and a theme for colours.
-      </div>
-
-      <!-- v2.3.5-beta: cursor-driven wallpaper effects moved out of
-           the Widgets tab and into Effects (where they conceptually
-           belong — they alter the wallpaper visuals, not widget
-           layout). See the .fx-tiles block lower down in the Effects
-           card markup. -->
-
-      <div class="live-preview-wrap" id="live-preview-wrap">
-        <div class="layout-preview-head">
-          <span data-i18n="widgets.preview.live_head">Live preview · WYSIWYG iframe of the actual wallpaper page</span>
-          <span style="display:flex; align-items:center; gap:10px;">
-            <button class="btn" id="live-preview-refresh" type="button"
-                    data-i18n="widgets.preview.live_refresh">Reload preview</button>
-            <label style="display:flex; align-items:center; gap:5px; cursor:pointer; user-select:none;">
-              <input type="checkbox" id="live-preview-toggle" checked>
-              <span data-i18n="widgets.preview.live_toggle">Show live preview</span>
-            </label>
-          </span>
-        </div>
-        <div class="live-preview-frame" id="live-preview-frame">
-          <iframe id="live-preview-iframe"
-                  title="Live wallpaper preview"
-                  loading="lazy"
-                  sandbox="allow-scripts allow-same-origin"></iframe>
-          <!-- v2.2.0-beta: maximize toggle. Click to blow the preview
-               up to a viewport-sized overlay; click again or hit ESC
-               to restore. Useful for seeing widget placement /
-               ambient effects at full scale without leaving the
-               Configurator. -->
-          <button type="button" id="live-preview-maximize"
-                  class="live-preview-maximize"
-                  title="Maximize preview">⛶</button>
+        <div class="hint" data-i18n="widgets.theme.hint" data-i18n-html>
+          Repaints every widget at once with a coordinated colour
+          palette + font stack. Independent of <em>Tile style</em> above
+          — pick a shell variant for chrome and a theme for colours.
         </div>
       </div>
-
-      <div class="layout-preview-wrap">
-        <div class="layout-preview-head">
-          <span data-i18n="widgets.preview.head">Layout preview · drag widgets to position</span>
-          <span style="display:flex; align-items:center; gap:10px;">
-            <label style="display:flex; align-items:center; gap:5px; cursor:pointer; user-select:none;">
-              <input type="checkbox" id="snap-toggle">
-              <span data-i18n="widgets.preview.snap">Snap to grid</span>
-            </label>
-            <select id="snap-step" title="Grid step (CSS pixels)">
-              <option value="10">10 px</option>
-              <option value="20" selected>20 px</option>
-              <option value="40">40 px</option>
-              <option value="80">80 px</option>
-            </select>
-            <span id="preview-stat"></span>
-          </span>
-        </div>
-        <div class="layout-preview locked" id="layout-preview"></div>
-      </div>
-
-      <div id="widget-list" class="widget-list"></div>
-      <div style="font-size: 12px; color: var(--text-dim); margin: 12px 0 6px;"
-           data-i18n="widgets.add_label">
-        Add a widget:
-      </div>
-      <div class="add-grid" id="add-grid"></div>
     </div>
   </section>
 
@@ -1043,7 +1031,7 @@
           <label for="sys-glow-coalesce" data-i18n="system.glow_coalesce">Bundle slow colour changes (saves GPU)</label>
         </div>
         <div class="hint sub" data-i18n="system.glow_coalesce_hint"
-             style="margin: -4px 0 8px 22px; font-size: 11px;">
+             style="margin: -4px 0 8px 22px; font-size: var(--fs-xs);">
           Changes too small to see are sent at most four times a second; fast effects are not affected. Switch off if a slow effect looks steppy.
         </div>
       </div>
@@ -1069,7 +1057,7 @@
         </label>
       </div>
       <div class="hint sub" id="sys-autostart-hint" data-i18n="system.autostart_hint"
-           style="margin: -4px 0 8px 22px; font-size: 11px;">
+           style="margin: -4px 0 8px 22px; font-size: var(--fs-xs);">
         Adds the bridge to Windows startup for the current user.
       </div>
 
@@ -1080,7 +1068,7 @@
         </label>
       </div>
       <div class="hint sub" data-i18n="system.preset_hotkeys_hint"
-           style="margin: -4px 0 8px 22px; font-size: 11px;">
+           style="margin: -4px 0 8px 22px; font-size: var(--fs-xs);">
         Ctrl+Shift+1…0 applies preset slot 1…10 on the focused screen
         (or screen 1 when nothing is focused).
       </div>
@@ -1092,7 +1080,7 @@
         </label>
       </div>
       <div class="hint sub" data-i18n="system.fullscreen_pause_hint"
-           style="margin: -4px 0 8px 22px; font-size: 11px;">
+           style="margin: -4px 0 8px 22px; font-size: var(--fs-xs);">
         Automatically pause glow + animations when a fullscreen
         game/video is in the foreground.
       </div>
@@ -1238,7 +1226,7 @@
         </div>
         <canvas id="openrgb-mapping-canvas" width="480" height="270"
                 style="display:block; width:100%; max-width:480px;
-                       border:1px solid var(--border,#333); border-radius:6px;
+                       border:1px solid var(--border,#333); border-radius: var(--r-md);
                        background:#000; cursor:crosshair;
                        touch-action:none;"></canvas>
         <div id="openrgb-mapping-legend" class="hint"

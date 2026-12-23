@@ -433,8 +433,8 @@ function renderLibraryStrip() {
       cb.className = "lib-tile-cat";
       cb.style.cssText =
         "position:absolute; top:4px; left:4px; padding:1px 4px;" +
-        " background:rgba(0,0,0,0.55); border-radius:8px;" +
-        " font-size:11px; pointer-events:none;";
+        " background:rgba(0,0,0,0.55); border-radius: var(--r-md);" +
+        " font-size: var(--fs-xs); pointer-events:none;";
       cb.textContent = cat === "background" ? "🖼" : "🎨";
       cb.title = t("bg.library.cat." + cat);
       btn.appendChild(cb);
@@ -1652,7 +1652,7 @@ function askSpanLibraryChoice(item, spanMode) {
     overlay.innerHTML =
       '<div class="modal">' +
         '<header><h2>' + t("bg.library.span.title") + '</h2></header>' +
-        '<div class="body" style="font-size:13px; line-height:1.5;">' +
+        '<div class="body" style="font-size: var(--fs-md); line-height:1.5;">' +
           t("bg.library.span.body", { label: label }) +
         '</div>' +
         '<div class="actions" style="flex-wrap:wrap; gap:6px;">' +

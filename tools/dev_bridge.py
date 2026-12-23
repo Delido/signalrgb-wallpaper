@@ -32,7 +32,7 @@ os.environ["SIGNALRGB_WP_PORT"] = str(a.port)
 print(f"http://127.0.0.1:{a.port}/configurator  (data: {home})", flush=True)
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "wallpaper_bridge"))
-import bridge  # noqa: E402,F401  redirects stdout into the log
+import bridge  # noqa: E402 redirects stdout into the log
 from app.config import load_config  # noqa: E402
 from app.i18n import init_language  # noqa: E402
 from app.runtime import BridgeRuntime  # noqa: E402
@@ -42,6 +42,7 @@ for key in ("openrgbOutput", "openrgbSdkServer", "sacnOutput", "mqttBridge"):
     if isinstance(cfg.get(key), dict):
         cfg[key]["enabled"] = False
 cfg["presetHotkeysEnabled"] = False
+cfg["lastSeenAppVersion"] = bridge.APP_VERSION     # no "What's new" window
 init_language(cfg)
 BridgeRuntime(cfg, threading.Lock()).start()
 end = time.monotonic() + a.seconds if a.seconds else float("inf")

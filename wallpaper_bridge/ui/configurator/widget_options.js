@@ -32,7 +32,7 @@ function openOptionsModal(widget) {
   for (const field of allFields) {
     if (field._divider) {
       const div = document.createElement("div");
-      div.style.cssText = "margin: 12px 0 4px; padding-top: 10px; border-top: 1px solid var(--border); color: var(--text-dim); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;";
+      div.style.cssText = "margin: 12px 0 4px; padding-top: 10px; border-top: 1px solid var(--border); color: var(--text-dim); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.06em;";
       div.textContent = field._divider;
       els.modalBody.appendChild(div);
       continue;

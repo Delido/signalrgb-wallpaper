@@ -44,7 +44,7 @@ function _showCanvasApplyDialog() {
   overlay.innerHTML =
     '<div class="modal" style="max-width: 480px;">' +
       '<header><h2>' + t("canvas.apply.title") + '</h2></header>' +
-      '<div class="body" style="font-size:13px; line-height:1.5;">' +
+      '<div class="body" style="font-size: var(--fs-md); line-height:1.5;">' +
         '<p style="margin: 0 0 12px 0;">' + t("canvas.apply.body") + '</p>' +
         buttonsHtml +
       '</div>' +

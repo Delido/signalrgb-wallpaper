@@ -77,7 +77,7 @@ if (els.widgetTheme) {
     tile.title = opt.textContent.trim();
     tile.style.cssText =
       "background: " + p.bg + "; border: 1.5px solid " + p.border + ";" +
-      " border-radius: 8px; padding: 12px 8px 8px; cursor: pointer;" +
+      " border-radius: var(--r-md); padding: 12px 8px 8px; cursor: pointer;" +
       " color: " + p.fg + "; font: 11px/1.2 system-ui, sans-serif;" +
       " text-align: center; transition: transform 0.12s, box-shadow 0.2s;" +
       " position: relative; min-height: 56px;";

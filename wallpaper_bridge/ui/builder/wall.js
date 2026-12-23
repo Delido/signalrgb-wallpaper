@@ -972,7 +972,7 @@ function askWallTileFitMode({ srcW, srcH, tileW, tileH, siblingCount, name,
     overlay.innerHTML =
       '<div class="modal">' +
         '<header><h2>' + t("wall.fit.title") + '</h2></header>' +
-        '<div class="body" style="font-size:13px; line-height:1.5;">' +
+        '<div class="body" style="font-size: var(--fs-md); line-height:1.5;">' +
           t("wall.fit.body", {
             name:  safeName,
             srcW:  srcW,  srcH:  srcH,

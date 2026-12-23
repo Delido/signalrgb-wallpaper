@@ -16,4 +16,19 @@
      means "something is broken". An out-of-date-but-working bundle
      is the former. */
   --warn: #e0a33e;
+
+  /* Type scale. Use these, not pixel values. */
+  --fs-xs: 11px;    /* chips, badges */
+  --fs-sm: 12px;    /* hints, secondary text */
+  --fs-md: 13px;    /* controls, body */
+  --fs-lg: 14px;    /* labels that lead a block */
+  --fs-xl: 16px;    /* card titles */
+  --fs-2xl: 18px;   /* page titles */
+  --fs-3xl: 22px;   /* single big figures */
+
+  /* Corners: small things inside controls, controls, cards. */
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-pill: 999px;
 }
