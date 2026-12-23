@@ -91,18 +91,22 @@ const send = (method, params = {}) => new Promise((r) => {
 await send("Runtime.enable");
 await send("Page.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+// On the real bridge the wallpaper page must be a preview: a normal page
+// reports its window size, and the bridge saves that as the monitor's size.
+const target = (!args.bridge && /^wallpaper/.test(page) && !/[?&]preview=/.test(page))
+  ? page + (page.includes("?") ? "&" : "?") + "preview=1" : page;
 if (local && !args.bridge) {
   // Only the page document itself; "*/<page>*" would also catch
   // /wallpaper/glripple.js and serve it HTML.
   await send("Fetch.enable", { patterns: [
-    { urlPattern: `*/${page}`, requestStage: "Request" },
+    { urlPattern: `*/${target}`, requestStage: "Request" },
     { urlPattern: "*/ui/*", requestStage: "Request" }] });
 }
 // Skip first-run wizard and both tours.
 await send("Page.addScriptToEvaluateOnNewDocument", { source:
   "try{localStorage.setItem('cfg.firstRunDone','1');localStorage.setItem('cfg.tourDone','1');" +
   "localStorage.setItem('signalrgb.tour_seen','1');localStorage.setItem('signalrgb.builder.tour_seen','1');}catch(e){}" });
-await send("Page.navigate", { url: `http://127.0.0.1:${args.bridge || 17320}/${page}` });
+await send("Page.navigate", { url: `http://127.0.0.1:${args.bridge || 17320}/${target}` });
 await sleep(3500);
 if (args.eval) {
   const r = await send("Runtime.evaluate", { expression: args.eval, returnByValue: true, awaitPromise: true });
