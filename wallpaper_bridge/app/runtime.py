@@ -22,7 +22,7 @@ from .openrgb_io import (
 from .plugins import PluginRegistry
 from .release_notes import _release_notes_for
 from .sacn_io import SacnInputManager, SacnOutputManager
-from .schema import DEFAULT_SCREEN_SETTINGS
+from .schema import DEFAULT_SCREEN_SETTINGS, SECTION_KEYS
 from .screen_ops import ScreenOps
 from .sensors import HwMonPoller, NowPlayingPoller, SysStatsPoller
 from .settings_ops import SettingsOps
@@ -221,6 +221,8 @@ class BridgeRuntime(ScreenOps, SettingsOps):
                 "autostart":            autostart_enabled(),
                 "signalrgbSensorMode":  str(self.config.get("signalrgbSensorMode") or "single"),
                 "glowCoalesce":         self.config.get("glowCoalesce", True) is not False,
+                # Which keys "Apply to all screens" copies, per card.
+                "sectionKeys":          SECTION_KEYS,
                 "autostartSupported":   autostart_supported(),
                 "openrgbOutput": copy.deepcopy(self.config.get("openrgbOutput") or {}),
                 # v1.6.2-beta: SDK-server config block surfaced to the

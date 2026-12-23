@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import copy
 import mimetypes
+from dataclasses import dataclass
 
 from .version import ENABLE_NOWPLAYING
 
@@ -11,16 +13,49 @@ MAX_SCREEN_INDEX = 7  # generous upper bound; plugin caps at 3 (4 screens)
 N_SCREENS = 4
 
 CONFIG_VERSION = 1
-DEFAULT_SCREEN_SETTINGS = {
-    "bgImage":      "",
-    "bgImageUrl":   "",
-    "bgFit":        "cover",
+
+
+@dataclass(frozen=True)
+class Setting:
+    """One per-screen setting: its default and what may happen to it.
+
+    A new setting needs exactly one entry in SCREEN_SETTINGS. Until v2.8
+    each rule was a list of its own, and a key missing from one of them
+    was dropped without a trace.
+    """
+    default: object
+    # Configurator card it belongs to; "Apply to all screens" on that
+    # card copies it.
+    section: str = ""
+    # The Configurator, the REST API and Quick Looks may write it.
+    settable: bool = False
+    # Saved in a preset and restored from it. Off for what the page
+    # reports back, for locks and for the presets themselves.
+    preset: bool = False
+    # A Quick Look resets it to the default when the look does not name
+    # it, so a look is a complete visual state. Only for keys that some
+    # look sets: anything else here would wipe a choice of the user
+    # (their picture, effect quality, mouse effects, theme ...).
+    # test_quick_look_reset.py checks both directions.
+    look: bool = False
+    # A choice about the machine, not about the picture. A Quick Look
+    # must not change it.
+    hardware: bool = False
+    # Copied to screens that mirror this one. Off for what describes the
+    # physical screen or is private to it.
+    mirrored: bool = True
+
+
+SCREEN_SETTINGS = {
+    "bgImage": Setting("", section="bg", settable=True, preset=True),
+    "bgImageUrl": Setting("", section="bg", settable=True, preset=True),
+    "bgFit": Setting("cover", section="bg", settable=True, preset=True),
     # Pattern scale for the tile / tile-x / tile-y bgFit modes (10-200,
     # percent). 100 = native source size. Ignored when bgFit is
     # cover/contain/fill since those modes already define the
     # background-size implicitly.
-    "bgTileScale":  100,
-    "bgDim":        0,
+    "bgTileScale": Setting(100, section="bg", settable=True, preset=True),
+    "bgDim": Setting(0, section="bg", settable=True, preset=True),
     # v2.5.2-beta.1: drop the page's background entirely so nothing sits
     # between the glow and the panel. Built for ambilight setups: the
     # wallpaper is a light source, not a picture.
@@ -30,10 +65,10 @@ DEFAULT_SCREEN_SETTINGS = {
     # centre and visibly greys out a dim glow; and #bg sits at z-index 2,
     # ON TOP of the glow at z-index 1, so any image dilutes it. Users
     # were working around both by uploading a 1x1 transparent PNG.
-    "ambientMode":  False,
-    "barLayout":    "lay-grid",
-    "showBars":     True,
-    "glowStrength": 100,
+    "ambientMode": Setting(False, section="bg", settable=True, preset=True, look=True),
+    "barLayout": Setting("lay-grid", section="glow", settable=True, preset=True, look=True),
+    "showBars": Setting(True, section="glow", settable=True, preset=True, look=True),
+    "glowStrength": Setting(100, section="glow", settable=True, preset=True, look=True),
     # v2.5.2-beta.5: actual output brightness, 10-100 %.
     #
     # Distinct from glowStrength despite the similar name: that one
@@ -45,8 +80,8 @@ DEFAULT_SCREEN_SETTINGS = {
     # Floor is 10, not 0: a zero here is indistinguishable from a
     # broken install, and "Hidden (image only)" already exists for
     # switching the glow off deliberately.
-    "glowBrightness": 100,
-    "gridBlur":     30,
+    "glowBrightness": Setting(100, section="glow", settable=True, preset=True, look=True),
+    "gridBlur": Setting(30, section="glow", settable=True, preset=True, look=True),
     # v1.2.12: which grid-layout renderer the wallpaper page should
     # use — "dom" (one solid-colour <div> per zone) or "canvas"
     # (single <canvas> + putImageData). v1.5.0-beta switches the
@@ -69,7 +104,7 @@ DEFAULT_SCREEN_SETTINGS = {
     # anything measurable in the first place: switching the whole glow
     # grid off on a 5120×1440 span moved the needle 2.24 % -> 2.42 %,
     # i.e. not at all.
-    "gridRenderer": "canvas",
+    "gridRenderer": Setting("canvas", section="glow", settable=True, hardware=True),
     # v1.2.12: render-rate cap shared by the bridge's outgoing
     # broadcast and the wallpaper page's renderFrame gate. SignalRGB
     # sends UDP at whatever rate it can compute (often 100-200 fps
@@ -80,7 +115,7 @@ DEFAULT_SCREEN_SETTINGS = {
     #   30 → "Balanced" (default) — visually indistinguishable from
     #        60 Hz on the blurred glow layer
     #   60 → "Quality"     — matches the plugin's typical rate
-    "frameRate": 30,
+    "frameRate": Setting(30, section="glow", settable=True, hardware=True),
     # v1.6.3-beta: effect-canvas quality bucket. Controls the backing-
     # buffer resolution + DPR of the three full-viewport effect
     # canvases (#ambient-canvas, #pixelfx-canvas, #audioglow-canvas).
@@ -99,7 +134,7 @@ DEFAULT_SCREEN_SETTINGS = {
     #                   the GPU of performance on a 5120×1440 surface.
     # Stays "performance" for new installs so the perf-sweep gains
     # don't regress silently when users upgrade.
-    "effectQuality": "performance",
+    "effectQuality": Setting("performance", section="effects", settable=True, preset=True),
     # v1.2.12: glass-tile backdrop-filter quality. Per-widget
     # backdrop-filter is the single most expensive GPU op on the
     # page; the radius cost is quadratic. Three buckets:
@@ -112,26 +147,26 @@ DEFAULT_SCREEN_SETTINGS = {
     #   • "high"   → backdrop-filter: blur(12px) saturate(140%).
     #     Restores pre-v1.2.12 quality for users on heavy GPUs.
     # Only applies when a widget is in the Glass tile style.
-    "glassQuality": "medium",
-    "stripesBlur":  60,
-    "barHeight":    38,
-    "barWidth":     14,
-    "showStatus":   False,
+    "glassQuality": Setting("medium", section="widgets", settable=True, hardware=True),
+    "stripesBlur": Setting(60, section="glow", settable=True, preset=True),
+    "barHeight": Setting(38, section="glow", settable=True, preset=True),
+    "barWidth": Setting(14, section="glow", settable=True, preset=True),
+    "showStatus": Setting(False, section="bg", settable=True, preset=True),
     # Placeable HTML widgets (clock / calendar / weather, more coming).
     # Each entry: {"id":"w_<int>", "type":"clock|calendar|weather",
     #              "x":int, "y":int, "w":int, "h":int,
     #              "options": {…}}. Positions are CSS pixels relative to
     #              the wallpaper page's viewport.
-    "widgets":         [],
+    "widgets": Setting([], section="widgets", preset=True),
     # When True the wallpaper renders widgets read-only. When False the
     # wallpaper attaches drag/resize handles (via interact.js) and pushes
     # position updates back over the WS as widget-update messages.
-    "widgetsLocked":   True,
+    "widgetsLocked": Setting(True, section="widgets", settable=True),
     # Optional unified "tile" shell wrapping every widget (post-v1.0
     # design-system refresh). One of "off" | "glass" | "solid" | "clear".
     # Default "off" preserves the v1.0 transparent-overlay look every
     # existing user is already running.
-    "widgetTileStyle": "off",
+    "widgetTileStyle": Setting("off", section="widgets", settable=True, preset=True, look=True),
     # v1.6.0-beta: theme palette applied across every widget. Each
     # theme is a set of CSS variables (background, border, primary
     # text, secondary text, accent, font stack) defined under a
@@ -140,28 +175,28 @@ DEFAULT_SCREEN_SETTINGS = {
     # typography). One of:
     #   "default" | "dracula" | "nord" | "tokyo-night" |
     #   "catppuccin" | "solarized" | "vintage-crt" | "light"
-    "widgetTheme":     "default",
+    "widgetTheme": Setting("default", section="widgets", settable=True, preset=True),
     # Full-canvas ambient effect (Phase 2). One of:
     #   "off" | "snow" | "rain" | "sparks" | "aurora"
-    "ambientEffect":   "off",
+    "ambientEffect": Setting("off", section="effects", settable=True, preset=True, look=True),
     # When True the ambient effect samples the live glow colour and tints
     # particles accordingly (snow → wallpaper-coloured, etc.). Off by default
     # so snow stays white / rain stays bluish.
-    "ambientTint":     False,
+    "ambientTint": Setting(False, section="effects", settable=True, preset=True, look=True),
     # 1..100 — relative particle count / saturation knob.
-    "ambientDensity":  60,
+    "ambientDensity": Setting(60, section="effects", settable=True, preset=True, look=True),
     # v2.3.3-beta: when True, the Weather widget's WMO code overrides
     # the ambient preset at runtime — rain code → rain particles, snow
     # code → snow, thunderstorm → storm. The override is presentation-
     # only; ambientEffect (the user's pick) stays untouched and is
     # restored the moment this is flipped back off.
-    "weatherReactiveAmbient": False,
+    "weatherReactiveAmbient": Setting(False, section="effects", settable=True, preset=True),
     # Cursor / click eye-candy (Phase 4). One of:
     #   "off" | "trail" | "glow" | "ripple" | "all"
     # Position arrives via Lively's livelyCurrentCursorPos callback so the
     # trail works even with click-through enabled; ripples need real clicks
     # (Lively interaction must be on).
-    "pixelfx":         "off",
+    "pixelfx": Setting("off", section="effects", settable=True, preset=True, look=True),
     # v1.6.0-beta: stackable mouse-driven distortion effects, parallel
     # to the existing pixelfx single-select. Array of any of:
     #   "repulsion"       — widgets ease away from the cursor
@@ -170,38 +205,38 @@ DEFAULT_SCREEN_SETTINGS = {
     #   "ripple"          — SVG feDisplacementMap-driven liquid distortion
     # All four can run concurrently — each one is opt-in and uses its
     # own rAF chain or static SVG filter. Empty array = none active.
-    "mouseEffects":    [],
+    "mouseEffects": Setting([], section="effects", settable=True, preset=True),
     # Parallax 3D — when > 0 the background image translates a fraction
     # of the cursor offset (smooth lerp), creating a fake-depth effect.
     # Value is the maximum displacement in CSS pixels at the cursor's
     # most extreme corner. 0 = off (default). 30 is gentle, 80 is strong.
-    "parallax3d":      0,
+    "parallax3d": Setting(0, section="effects", settable=True, preset=True, look=True),
     # Whole-screen audio-reactive glow layer. Driven by the same FFT data
     # the audio-spectrum widget already drains (Lively's
     # livelyAudioListener / WE's wallpaperRegisterAudioListener).
     # Modes: "off" | "pulse" | "spectrum" | "wave".
-    "audioGlow":            "off",
-    "audioGlowIntensity":   60,    # 0..100
-    "audioGlowTint":        False, # tint with the live glow-feed average
+    "audioGlow": Setting("off", section="effects", settable=True, preset=True, look=True),
+    "audioGlowIntensity": Setting(60, section="effects", settable=True, preset=True, look=True),    # 0..100
+    "audioGlowTint": Setting(False, section="effects", settable=True, preset=True, look=True), # tint with the live glow-feed average
     # Last known viewport reported by the wallpaper page itself (in CSS
     # pixels). The bridge can't ask Windows directly because each page
     # lives on whichever monitor Lively / WE assigns it; the page knows.
     # Used by the configurator's layout-preview to scale to the real
     # screen instead of guessing FullHD. 0 = not yet reported.
-    "viewportW":       0,
-    "viewportH":       0,
+    "viewportW": Setting(0, mirrored=False),
+    "viewportH": Setting(0, mirrored=False),
     # Per-screen preset slots. Each slot is either None (empty) or a
     # snapshot dict of every settable screen key (see PRESET_SNAPSHOT_KEYS
     # below). The Configurator surfaces N slot buttons; Save captures the
     # current state, Apply writes the snapshot back into the screen's
     # settings, Clear sets the slot to None.
-    "presets":         [None, None, None, None],
+    "presets": Setting([None, None, None, None], mirrored=False),
     # v2.6.0-beta.2: the state a screen had before the last Quick Look,
     # for "Undo last Quick Look". Deliberately NOT a preset slot: until
     # this, every Quick Look overwrote Preset slot 1, silently replacing
     # whatever the user had saved there -- and any per-app profile
     # pointing at slot 1 then restored the auto-snapshot instead.
-    "lookUndo":        None,
+    "lookUndo": Setting(None, mirrored=False),
     # Mirror mode: when set to another screen index, this screen's settings
     # are kept in lockstep with that screen's. The bridge:
     #   - copies all mirrorable keys from the source on activation
@@ -209,21 +244,21 @@ DEFAULT_SCREEN_SETTINGS = {
     #   - rejects direct mutations of the mirror (read-only)
     # `None` means "not mirroring". Self-mirror and chains (A→B→C) are
     # rejected at the WS / HTTP entry point.
-    "mirrorOf":        None,
+    "mirrorOf": Setting(None, settable=True, mirrored=False),
     # Auto-cycle through library entries on a schedule. When enabled,
     # CycleScheduler picks the next pool entry every `intervalMin` minutes
     # and applies it as the screen's background via _update_background.
     # `pool` is one of "all" | "pinned"; `order` is "sequential" | "random".
     # `lastApplyMs` / `nextIdx` are managed by the scheduler — exposed in
     # the config so they survive a restart.
-    "cycle":           {
+    "cycle": Setting({
         "enabled":     False,
         "intervalMin": 10,
         "pool":        "all",
         "order":       "sequential",
         "lastApplyMs": 0,
         "nextIdx":     0,
-    },
+    }, settable=True, mirrored=False),
     # v1.2.8: Builder Monitor-Setup. Declares how the bridge-reported
     # viewport actually splits into physical monitors so the Builder's
     # Wall + composite-Apply use the right per-tile dimensions.
@@ -235,94 +270,36 @@ DEFAULT_SCREEN_SETTINGS = {
     #                 slot. Single mode is always landscape (no swap).
     # Editable from the Configurator's screen-popover; Builder reads
     # it via the WS settings push instead of its old localStorage copy.
-    "monitorSetup":    {
+    "monitorSetup": Setting({
         "mode":         "single",
         "orientations": ["landscape"],
-    },
+    }, settable=True, mirrored=False),
 }
 
-# Keys that get replicated to mirror screens. Per-screen physical
-# attributes (viewport, mirrorOf itself) stay independent, otherwise
-# the mirror would lose its identity. Presets aren't mirrored because
-# they're user-curated per-screen scratch space. `cycle` isn't mirrored
-# — only the source's cycle runs; the mirror inherits the resulting
-# bgImage change through the existing replication path.
-_NON_MIRRORED_KEYS = frozenset({
-    "viewportW", "viewportH", "mirrorOf", "presets", "cycle",
-    # v2.6.0-beta.2: the Quick Look undo state is per-screen scratch like
-    # presets; a mirror cannot run a Quick Look, so it has nothing to undo.
-    "lookUndo",
-    # monitorSetup describes the *physical* monitor layout per bridge
-    # screen — it's a property of the user's hardware, not a display
-    # setting. Mirroring would copy the source's span declaration onto
-    # the mirror, which has its own physical wiring.
-    "monitorSetup",
-})
 
-# Keys that get rolled up into a preset snapshot. Excludes anything the
-# wallpaper page reports back (viewports), anything transient (locks), and
-# the preset list itself (so a preset can't recursively contain its
-# siblings).
-PRESET_SNAPSHOT_KEYS = (
-    "bgImage", "bgImageUrl", "bgFit", "bgTileScale", "bgDim",
-    "barLayout", "showBars", "glowStrength", "ambientMode",
-    "glowBrightness",
-    "gridBlur", "stripesBlur", "barHeight", "barWidth",
-    "showStatus",
-    "widgets", "widgetTileStyle",
-    # v1.6.1-beta R2.2: v1.6 aesthetic settings that the audit caught
-    # as silently dropped from save/apply. widgetTheme = palette
-    # (Dracula / Nord / CRT / …); mouseEffects = the stackable
-    # cursor-driven distortion array (repulsion / chromatic / spotlight
-    # / ripple). Older saved presets simply don't carry these keys —
-    # apply_preset's `if k in snapshot` guard leaves the live value
-    # alone, so existing slots stay valid.
-    "widgetTheme", "mouseEffects",
-    # v1.6.3-beta hotfix1: effectQuality bucket. Travels with
-    # presets so a user's "Cinema preset = Quality" / "Idle preset =
-    # Performance" intent survives Save/Apply. frameRate / glassQuality
-    # / gridRenderer stay excluded — those are hardware-perf knobs
-    # the user picks once for their machine; effectQuality is the
-    # aesthetic-perf trade and reasonably scoped per preset.
-    "effectQuality",
-    "ambientEffect", "ambientTint", "ambientDensity",
-    "pixelfx", "parallax3d",
-    "audioGlow", "audioGlowIntensity", "audioGlowTint",
-)
-# v2.5.2-beta.2: the keys a Quick Look owns.
+def _keys(flag) -> tuple:
+    return tuple(k for k, s in SCREEN_SETTINGS.items() if flag(s))
+
+
+# Everything below is derived. To change a rule, change the entry above.
 #
-# quick_look_apply resets every one of these that the bundle does not
-# mention back to its default, so a look defines a complete visual state
-# instead of layering on top of whatever the last one left behind.
-#
-# What is NOT here matters as much as what is:
-#   * bg* keys        -- the user's wallpaper survives a look (the
-#                        SKIP_BG_KEYS filter in the Configurator makes
-#                        the same promise from the other side).
-#   * gridRenderer, glassQuality, frameRate -- hardware-perf choices,
-#     owned by the user, already in _BUNDLE_FORBIDDEN_KEYS.
-#   * widgets, presets, cycle, mirrorOf, monitorSetup -- structural
-#     state with its own dispatch paths.
-#
-# Adding a visual setting to a bundle means adding it here too, or it
-# will stick when the user switches away. test_quick_look_reset.py
-# fails if a bundle names a key this tuple does not carry.
-# Kept to exactly the keys the bundles actually set. Adding one
-# "just in case" is not free: it would silently reset a setting the
-# user configured and no look ever touches. effectQuality, mouseEffects,
-# widgetTheme, barHeight/barWidth and stripesBlur are all in that
-# category -- they travel with PRESETS, which is a different thing from
-# a Quick Look, and effectQuality in particular is documented as the
-# user's own perf trade-off.
-QUICK_LOOK_VISUAL_KEYS = (
-    "ambientMode",
-    "glowStrength", "glowBrightness", "gridBlur",
-    "barLayout", "showBars",
-    "ambientEffect", "ambientTint", "ambientDensity",
-    "pixelfx", "parallax3d",
-    "audioGlow", "audioGlowIntensity", "audioGlowTint",
-    "widgetTileStyle",
-)
+# Always copy.deepcopy() a value taken from here: some are lists or dicts,
+# and a shared one would let one screen change the default of the others.
+DEFAULT_SCREEN_SETTINGS = {k: s.default for k, s in SCREEN_SETTINGS.items()}
+SETTABLE_SCREEN_KEYS    = frozenset(_keys(lambda s: s.settable))
+PRESET_SNAPSHOT_KEYS    = _keys(lambda s: s.preset)
+QUICK_LOOK_VISUAL_KEYS  = _keys(lambda s: s.look)
+BUNDLE_FORBIDDEN_KEYS   = frozenset(_keys(lambda s: s.hardware))
+_NON_MIRRORED_KEYS      = frozenset(_keys(lambda s: not s.mirrored))
+# Configurator card -> keys its "Apply to all screens" button copies.
+SECTION_KEYS = {sec: _keys(lambda s, sec=sec: s.section == sec)
+                for sec in ("bg", "glow", "effects", "widgets")}
+
+
+def default_screen() -> dict:
+    """Fresh settings for one screen, sharing nothing with other screens."""
+    return copy.deepcopy(DEFAULT_SCREEN_SETTINGS)
+
 
 # v1.6.1-beta R2.2: user-configuration subset of the `cycle` dict that
 # travels with a preset. Runtime state (lastApplyMs, nextIdx) stays

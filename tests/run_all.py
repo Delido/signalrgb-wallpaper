@@ -30,6 +30,7 @@ PY_SUITES = [
     ("Version ordering (python)", HERE / "test_version_order.py"),
     ("Port override (python)", HERE / "test_port_override.py"),
     ("Language setting (python)", HERE / "test_language_setting.py"),
+    ("Settings schema (python)", HERE / "test_settings_schema.py"),
     ("Reset all screens (python)", HERE / "test_reset_all.py"),
     ("Pages per screen (python)", HERE / "test_pages_per_screen.py"),
     ("Wallpaper compatibility (python)", HERE / "test_wallpaper_compat.py"),
@@ -72,6 +73,7 @@ def execute(cmd, cwd):
     t0 = time.monotonic()
     proc = subprocess.run(cmd, cwd=str(cwd),
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          env={**os.environ, "TEST_PYTHON": sys.executable},
                           text=True, encoding="utf-8", errors="replace")
     return proc.returncode, proc.stdout or "", time.monotonic() - t0
 

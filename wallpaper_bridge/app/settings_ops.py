@@ -10,10 +10,11 @@ import secrets
 import time
 
 from .automation import HotkeyListener
+from .bridge_settings import BRIDGE_SETTINGS
 from .config import config_path, save_config, screens_dir
-from .i18n import current_lang, init_language
+from .i18n import init_language
 from .library import _library_rebuild_catalogue, library_dir
-from .schema import DEFAULT_SCREEN_SETTINGS, N_SCREENS, _NON_MIRRORED_KEYS
+from .schema import DEFAULT_SCREEN_SETTINGS, N_SCREENS, SETTABLE_SCREEN_KEYS, _NON_MIRRORED_KEYS
 from .win_state import set_autostart
 
 
@@ -195,53 +196,6 @@ class SettingsOps:
         print(f"[reset] reset {done} screen(s) to defaults")
         return done
 
-    # Keys the wallpaper page / configurator are allowed to set via the
-    # generic `setting-update` WS command. Whitelisted so a buggy page
-    # can't write arbitrary garbage into config.json — anything not on
-    # this list is silently dropped (with a console warning).
-    _SETTABLE_SCREEN_KEYS = {
-        "bgImage", "bgImageUrl", "bgFit", "bgTileScale", "bgDim",
-        "barLayout", "showBars", "glowStrength",
-        "gridBlur", "stripesBlur", "barHeight", "barWidth",
-        "gridRenderer", "glassQuality", "frameRate", "ambientMode",
-        "glowBrightness",
-        # v1.6.3-beta: effect-canvas quality bucket (performance /
-        # balanced / quality). Controls ambient + pixelfx + audio-glow
-        # canvas backing resolution + DPR + frame cap. Missing from
-        # the whitelist → wallpaper never sees the user's pick.
-        "effectQuality",
-        "showStatus",
-        "ambientEffect", "ambientTint", "ambientDensity",
-        "pixelfx", "parallax3d",
-        "audioGlow", "audioGlowIntensity", "audioGlowTint",
-        "widgetsLocked", "widgetTileStyle",
-        # v1.6.0-beta: theme palette + stackable mouse-distortion
-        # effects. Need to be on this whitelist or the Configurator's
-        # setting-update messages get silently dropped by
-        # update_screen_setting → nothing happens on the wallpaper.
-        "widgetTheme", "mouseEffects",
-        # Mirror toggle — special-cased in update_screen_setting below
-        # because activation copies the source's state onto self.
-        "mirrorOf",
-        # Auto-cycle settings — partial-merge in _update_cycle below so
-        # the configurator can send just `enabled` or `intervalMin`
-        # without resetting `lastApplyMs`/`nextIdx`.
-        "cycle",
-        # v1.2.8: Builder Monitor-Setup. Sanitised in the setter below
-        # so a malformed payload can't poison the config.
-        "monitorSetup",
-    }
-
-    # v1.2.12: keys that are settable via setting-update / monitor-pref
-    # paths but should NOT travel inside a Look bundle. A Quick Look
-    # captures the *visual* identity of a screen ("Cyberpunk Vibes"); the
-    # hardware-perf preferences below are user-owned and survive bundles.
-    _BUNDLE_FORBIDDEN_KEYS = frozenset({
-        "gridRenderer",
-        "glassQuality",
-        "frameRate",
-    })
-
     @staticmethod
     def _sanitise_monitor_setup(value):
         """Coerce a Configurator-sent monitorSetup payload into the
@@ -293,7 +247,7 @@ class SettingsOps:
             return bool(isinstance(s, dict) and s.get("mirrorOf") is not None)
 
     def update_screen_setting(self, screen: int, key: str, value) -> dict | None:
-        if key not in self._SETTABLE_SCREEN_KEYS:
+        if key not in SETTABLE_SCREEN_KEYS:
             print(f"[settings] ignoring non-whitelisted key: {key!r}")
             return None
         # Mirror toggle has its own path: validate target, copy snapshot,
@@ -433,491 +387,72 @@ class SettingsOps:
             self.push_settings(screen, snap)
         return snap
 
-    # Whitelist of global (bridge-scoped) keys the Configurator may set via
-    # the `bridge-setting-update` WS command. Per-screen keys go through
-    # `update_screen_setting` above; this is the global counterpart.
-    _SETTABLE_BRIDGE_KEYS = {
-        "screenCount", "presetHotkeysEnabled",
-        # v1.2.1: tray-Advanced toggles migrated into the Configurator
-        # System section. Same persisted keys the tray was already
-        # writing — no new defaults / migration needed.
-        "fullscreenPause", "updateCheckEnabled", "allowBetas",
-        # v1.4.0-beta: whole OpenRGB-output sub-dict travels as a
-        # single key. The handler below unpacks + validates the inner
-        # leaves so a malformed Configurator push can't poison the
-        # config.
-        "openrgbOutput",
-        # v1.5.0-beta: per-screen source picker + sACN output channel.
-        # Both travel as their full sub-dict — same validation pattern
-        # as openrgbOutput.
-        "sources", "sacnOutput",
-        # v1.5.0-beta: MQTT bridge config block.
-        "mqttBridge",
-        # v1.6.2-beta: OpenRGB-SDK server config block. Carries enabled
-        # + host + port + per-screen matrix dims. Without the
-        # whitelist entry the WS dispatch above silently drops every
-        # setting-update for this key — symptom: clicking the Enabled
-        # toggle in the Configurator does nothing.
-        "openrgbSdkServer",
-        # v2.3.1: bare version string the Configurator writes after
-        # dismissing the "What's new" modal. Stored so the modal
-        # doesn't re-fire on every Configurator open after the user
-        # has seen the current version's notes.
-        "lastSeenAppVersion",
-        # v2.4.4-beta.19: UI language. The config field and the whole
-        # i18n machinery have existed since v1.x, but nothing could
-        # write the field — no control in the Configurator, no tray
-        # item — so the only way to pick a language was editing
-        # config.json by hand. Reported as "es sollte einstellbar sein
-        # ob man deutsch oder englisch haben will".
-        "language",
-        # v2.6.1: HKCU Run key. Not persisted in config — the registry
-        # is the source of truth, read back by _get_bridge_state.
-        "autostart",
-        # v2.7.0-beta.7: "single" (default) | "full" SignalRGB sensor reading.
-        "signalrgbSensorMode",
-        # v2.7.0-beta.10: hold back glow changes too small to see.
-        "glowCoalesce",
-    }
-
     def update_bridge_setting(self, key: str, value):
-        """Mutate a top-level (non-per-screen) config field. Currently
-        screenCount + presetHotkeysEnabled — the Configurator + tray
-        use this to retire the legacy Tk dialog as the sole source
-        of those knobs.
-
-        Re-pushes every screen's settings so the live screenCount field
-        in the settings payload propagates to all connected pages
-        (and the Configurator's screen-count input stays in sync if
-        multiple Configurator tabs are open)."""
-        if key not in self._SETTABLE_BRIDGE_KEYS:
-            print(f"[settings] ignoring non-whitelisted bridge key: {key!r}")
-            return
-        if key == "screenCount":
-            try:
-                n = max(1, min(N_SCREENS, int(value)))
-            except (TypeError, ValueError):
-                print(f"[settings] screenCount value not an int: {value!r}")
-                return
-            with self.config_lock:
-                if self.config.get("screenCount") == n:
-                    return
-                self.config["screenCount"] = n
-                snapshot = json.loads(json.dumps(self.config))
-            try:
-                save_config(snapshot)
-            except Exception as e:
-                print(f"[settings] save_config failed: {e}")
-            for s in range(N_SCREENS):
-                try:
-                    self.push_settings(s, snapshot["screens"][str(s)])
-                except Exception as e:
-                    print(f"[settings] push after screenCount failed: {e}")
-            # v1.6.2-beta: rebuild the SDK-server device list so any
-            # connected OpenRGB GUI sees the updated count on next
-            # reconnect. replace_devices() drops current clients so
-            # they re-enumerate against the fresh descriptor.
-            try:
-                if getattr(self, "openrgb_sdk", None) is not None:
-                    self.openrgb_sdk.reload()
-            except Exception as e:
-                print(f"[settings] openrgb-sdk reload after screenCount failed: {e}")
-            print(f"[settings] screenCount -> {n}")
-        elif key == "presetHotkeysEnabled":
-            enabled = bool(value)
-            with self.config_lock:
-                if bool(self.config.get("presetHotkeysEnabled", False)) == enabled:
-                    return
-                self.config["presetHotkeysEnabled"] = enabled
-                snapshot = json.loads(json.dumps(self.config))
-            try:
-                save_config(snapshot)
-            except Exception as e:
-                print(f"[settings] save_config failed: {e}")
-            # Spin the listener up or down to match. New listener
-            # instance after a stop so the daemon thread can fully
-            # terminate before we re-register the hotkeys.
-            if enabled:
-                if not self.hotkey_listener.is_running():
-                    self.hotkey_listener.start()
-            else:
-                self.hotkey_listener.stop()
-                self.hotkey_listener = HotkeyListener(self)
-            print(f"[settings] presetHotkeysEnabled -> {enabled}")
-        elif key == "glowCoalesce":
-            on = bool(value)
-            with self.config_lock:
-                if (self.config.get("glowCoalesce", True) is not False) == on:
-                    return
-                self.config["glowCoalesce"] = on
-                snapshot = json.loads(json.dumps(self.config))
-            try:
-                save_config(snapshot)
-            except Exception as e:
-                print(f"[settings] save_config failed: {e}")
-            if self.broadcaster:
-                self.broadcaster.coalesce_small_changes = on
-            for s in range(N_SCREENS):
-                try:
-                    self.push_settings(s, snapshot["screens"][str(s)])
-                except Exception:
-                    pass
-            print(f"[settings] glowCoalesce -> {on}")
-        elif key == "signalrgbSensorMode":
-            mode = str(value or "single")
-            if mode not in ("single", "full"):
-                return
-            with self.config_lock:
-                if str(self.config.get("signalrgbSensorMode") or "single") == mode:
-                    return
-                self.config["signalrgbSensorMode"] = mode
-                snapshot = json.loads(json.dumps(self.config))
-            try:
-                save_config(snapshot)
-            except Exception as e:
-                print(f"[settings] save_config failed: {e}")
-            for s in range(N_SCREENS):
-                try:
-                    self.push_settings(s, snapshot["screens"][str(s)])
-                except Exception:
-                    pass
-            print(f"[settings] signalrgbSensorMode -> {mode}")
-        elif key == "autostart":
+        """Change one bridge-wide setting (see bridge_settings.py): clean
+        the value, store it if it differs, apply its side effects."""
+        if key == "autostart":
+            # Lives in the registry, not in config.json. Pushed either
+            # way: after a failure the toggle must snap back.
             ok = set_autostart(bool(value))
             print(f"[settings] autostart -> {bool(value)} ({'ok' if ok else 'failed'})")
-            # Re-push either way: on failure the toggle snaps back to
-            # the real registry state.
-            for s in range(N_SCREENS):
-                try:
-                    self.push_settings(s, self.get_settings(s))
-                except Exception:
-                    pass
-        elif key == "lastSeenAppVersion":
-            # v2.3.1: the Configurator writes APP_VERSION here after
-            # dismissing the "What's new" modal so it doesn't re-fire
-            # on the next page load. Just persist — no side effects.
-            v = str(value or "").strip()
-            with self.config_lock:
-                if str(self.config.get("lastSeenAppVersion", "")) == v:
-                    return
-                self.config["lastSeenAppVersion"] = v
-                snapshot = json.loads(json.dumps(self.config))
+            self._push_all_screens()
+            return
+        spec = BRIDGE_SETTINGS.get(key)
+        if spec is None:
+            print(f"[settings] ignoring non-whitelisted bridge key: {key!r}")
+            return
+        with self.config_lock:
+            prev = self.config.get(key, spec.default)
             try:
-                save_config(snapshot)
-            except Exception as e:
-                print(f"[settings] save_config failed: {e}")
-            print(f"[settings] lastSeenAppVersion -> {v!r}")
+                new = spec.clean(value, prev)
+            except (TypeError, ValueError) as e:
+                print(f"[settings] {key} refused: {e}")
+                return
+            if new == prev:
+                return
+            self.config[key] = new
+            snapshot = copy.deepcopy(self.config)
+        try:
+            save_config(snapshot)
+        except Exception as e:
+            print(f"[settings] save_config failed: {e}")
+        try:
+            self._bridge_setting_effect(key, new, snapshot)
+        except Exception as e:
+            print(f"[settings] applying {key} failed: {e}")
+        if spec.push:
+            self._push_all_screens()
+        shown = dict(new, password="***") if key == "mqttBridge" else new
+        print(f"[settings] {key} -> {shown}")
+
+    def _bridge_setting_effect(self, key: str, value, snapshot: dict):
+        """What has to happen right away. Everything not listed is read by
+        its consumer on the next poll."""
+        if key in ("screenCount", "openrgbSdkServer"):
+            # The SDK server lists one device per screen and holds the
+            # listen socket: rebuild it, connected clients re-enumerate.
+            if getattr(self, "openrgb_sdk", None) is not None:
+                self.openrgb_sdk.reload()
         elif key == "language":
-            # "auto" follows the OS; "en"/"de" pin it. Anything else is
-            # dropped rather than persisted, so a malformed push cannot
-            # leave the UI in a language with no translation table.
-            lang = str(value or "auto").lower()
-            if lang not in ("auto", "en", "de"):
-                print(f"[settings] language value not recognised: {value!r}")
-                return
-            with self.config_lock:
-                if self.config.get("language") == lang:
-                    return
-                self.config["language"] = lang
-                snapshot = json.loads(json.dumps(self.config))
-            try:
-                save_config(snapshot)
-            except Exception as e:
-                print(f"[settings] save_config failed: {e}")
-            # Re-resolve immediately: _CURRENT_LANG drives tray labels,
-            # the standby card and every t() call server-side, and a
-            # restart to apply a language change would be absurd.
             init_language(snapshot)
-            # Push settings so every open Configurator and wallpaper
-            # page picks up the new language field on the same message
-            # they already listen to.
-            for sc in range(N_SCREENS):
-                try:
-                    self.push_settings(sc, snapshot["screens"][str(sc)])
-                except Exception:
-                    pass
-            print(f"[settings] language -> {lang} (resolved: {current_lang()})")
-        elif key in ("fullscreenPause", "updateCheckEnabled", "allowBetas"):
-            # Plain boolean settings the bridge consumes elsewhere
-            # (fullscreen-watcher reads fullscreenPause every poll;
-            # UpdateChecker reads updateCheckEnabled + allowBetas
-            # before each scheduled check). No side-effects beyond
-            # persisting + re-broadcasting — the consumer threads
-            # pick up the change on their next iteration.
-            enabled = bool(value)
-            with self.config_lock:
-                if bool(self.config.get(key, False)) == enabled:
-                    return
-                self.config[key] = enabled
-                snapshot = json.loads(json.dumps(self.config))
+        elif key == "glowCoalesce":
+            if self.broadcaster:
+                self.broadcaster.coalesce_small_changes = value
+        elif key == "presetHotkeysEnabled":
+            if not value:
+                # A fresh listener, so the old thread can end before the
+                # hotkeys are registered again.
+                self.hotkey_listener.stop()
+                self.hotkey_listener = HotkeyListener(self)
+            elif not self.hotkey_listener.is_running():
+                self.hotkey_listener.start()
+
+    def _push_all_screens(self):
+        for n in range(N_SCREENS):
             try:
-                save_config(snapshot)
+                self.push_settings(n, self._get_settings(n))
             except Exception as e:
-                print(f"[settings] save_config failed: {e}")
-            # No screen-settings push needed — these are bridge-global.
-            # The tray menu's checkbox state is re-read lazily on next
-            # menu render so it stays in sync too.
-            print(f"[settings] {key} -> {enabled}")
-        elif key == "openrgbOutput":
-            # v1.4.0-beta: validate + persist the OpenRGB output sub-
-            # dict. The Configurator sends the whole block on every
-            # toggle; we sanitise each leaf before commit so a typo'd
-            # port can't disable the worker via TypeError later.
-            if not isinstance(value, dict):
-                print(f"[settings] openrgbOutput value not a dict: {type(value).__name__}")
-                return
-            try:
-                # v1.5.0-beta spatial mapping: each device's normalised
-                # (x, y) is validated + clamped here so a typo from
-                # the Configurator can't push out-of-range floats into
-                # the sampler.
-                raw_mapping = value.get("deviceMapping") or {}
-                if not isinstance(raw_mapping, dict):
-                    raw_mapping = {}
-                cleaned_mapping: dict[str, dict] = {}
-                for dk, dv in raw_mapping.items():
-                    try:
-                        did = int(dk)
-                        if not isinstance(dv, dict):
-                            continue
-                        x = max(0.0, min(1.0, float(dv.get("x", 0.5))))
-                        y = max(0.0, min(1.0, float(dv.get("y", 0.5))))
-                        entry: dict = {
-                            "x": round(x, 4), "y": round(y, 4),
-                        }
-                        # v1.5.0-beta strip mode: optional line mapping.
-                        # Recognised when `mode == "line"` AND both x2,
-                        # y2 are present. Anything else collapses back to
-                        # the v1.4-compatible point mode (single sample
-                        # replicated across all LEDs).
-                        mode = dv.get("mode")
-                        if mode == "line" and "x2" in dv and "y2" in dv:
-                            try:
-                                x2 = max(0.0, min(1.0, float(dv["x2"])))
-                                y2 = max(0.0, min(1.0, float(dv["y2"])))
-                                entry["mode"] = "line"
-                                entry["x2"] = round(x2, 4)
-                                entry["y2"] = round(y2, 4)
-                            except (TypeError, ValueError):
-                                pass
-                        cleaned_mapping[str(did)] = entry
-                    except (TypeError, ValueError):
-                        continue
-                cleaned = {
-                    "enabled":       bool(value.get("enabled", False)),
-                    "host":          str(value.get("host") or "127.0.0.1")[:128],
-                    "port":          max(1, min(65535, int(value.get("port") or 6742))),
-                    "sourceScreen":  max(0, min(N_SCREENS - 1,
-                                        int(value.get("sourceScreen") or 0))),
-                    "deviceMapping": cleaned_mapping,
-                }
-            except (TypeError, ValueError) as e:
-                print(f"[settings] openrgbOutput malformed: {e}")
-                return
-            with self.config_lock:
-                prev = self.config.get("openrgbOutput") or {}
-                if dict(prev) == cleaned:
-                    return
-                self.config["openrgbOutput"] = cleaned
-                snapshot = json.loads(json.dumps(self.config))
-            try:
-                save_config(snapshot)
-            except Exception as e:
-                print(f"[settings] save_config failed: {e}")
-            # OpenRgbOutputManager re-reads its config each loop
-            # iteration — no explicit kick needed; an enabled flip
-            # is picked up within one second.
-            print(f"[settings] openrgbOutput -> {cleaned}")
-        elif key == "openrgbSdkServer":
-            # v1.6.2-beta: SDK-server config. Same validate-and-persist
-            # pattern as openrgbOutput; reload() is explicit because
-            # the server lifecycle (TCP listen socket) needs to bind
-            # to the new port immediately on enabled flip rather than
-            # waiting for the next poll cycle.
-            if not isinstance(value, dict):
-                print(f"[settings] openrgbSdkServer value not a dict: "
-                      f"{type(value).__name__}")
-                return
-            try:
-                raw_matrix = value.get("matrix") or {}
-                if not isinstance(raw_matrix, dict):
-                    raw_matrix = {}
-                cleaned_matrix: dict[str, list[int]] = {}
-                for n in range(N_SCREENS):
-                    m = raw_matrix.get(str(n)) or [32, 16]
-                    if (not isinstance(m, (list, tuple)) or len(m) != 2
-                            or not all(isinstance(v, int) and v > 0
-                                        for v in m)):
-                        m = [32, 16]
-                    # Clamp to a sane range — matrix_size on the wire
-                    # is uint16 (max 65535), and we encode 4 bytes per
-                    # cell + 8-byte header, so absolute ceiling is
-                    # ~16k cells. Pick 256×256 as a generous cap.
-                    cleaned_matrix[str(n)] = [
-                        max(1, min(256, int(m[0]))),
-                        max(1, min(256, int(m[1]))),
-                    ]
-                cleaned = {
-                    "enabled": bool(value.get("enabled", False)),
-                    "host":    str(value.get("host") or "0.0.0.0")[:128],
-                    "port":    max(1, min(65535,
-                                int(value.get("port") or 6743))),
-                    "matrix":  cleaned_matrix,
-                }
-            except (TypeError, ValueError) as e:
-                print(f"[settings] openrgbSdkServer malformed: {e}")
-                return
-            with self.config_lock:
-                prev = self.config.get("openrgbSdkServer") or {}
-                if dict(prev) == cleaned:
-                    return
-                self.config["openrgbSdkServer"] = cleaned
-                snapshot = json.loads(json.dumps(self.config))
-            try:
-                save_config(snapshot)
-            except Exception as e:
-                print(f"[settings] save_config failed: {e}")
-            # Explicit reload — the server's listen socket needs to
-            # rebind / shut down based on the new enabled/port/matrix.
-            try:
-                if getattr(self, "openrgb_sdk", None) is not None:
-                    self.openrgb_sdk.reload()
-            except Exception as e:
-                print(f"[settings] openrgb-sdk reload failed: {e}")
-            print(f"[settings] openrgbSdkServer -> {cleaned}")
-        elif key == "sources":
-            # v1.5.0-beta: per-screen source picker. The Configurator
-            # sends the whole `{screen_idx: {type, …}}` block on every
-            # change; we validate per leaf so a typo can't poison the
-            # routing table. Recognised types: signalrgb (default),
-            # openrgb, sacn. Unknown types fall back to signalrgb.
-            if not isinstance(value, dict):
-                print(f"[settings] sources value not a dict: {type(value).__name__}")
-                return
-            cleaned: dict = {}
-            for n in range(N_SCREENS):
-                raw = value.get(str(n)) or value.get(n) or {}
-                if not isinstance(raw, dict):
-                    raw = {}
-                t = raw.get("type") or "signalrgb"
-                # v1.6.2-beta: "openrgb-sdk" added as a valid type so
-                # users can route a screen's colour feed to the
-                # SDK-server channel from the Configurator.
-                if t not in ("signalrgb", "openrgb", "sacn", "openrgb-sdk"):
-                    t = "signalrgb"
-                entry = {"type": t}
-                if t == "openrgb":
-                    try:
-                        entry["host"] = str(raw.get("host") or "127.0.0.1")[:128]
-                        entry["port"] = max(1, min(65535, int(raw.get("port") or 6742)))
-                        entry["deviceIndex"] = max(0, int(raw.get("deviceIndex") or 0))
-                    except (TypeError, ValueError):
-                        entry = {"type": "signalrgb"}
-                elif t == "sacn":
-                    try:
-                        u = int(raw.get("universe") or 1)
-                    except (TypeError, ValueError):
-                        u = 1
-                    entry["universe"] = max(1, min(63999, u))
-                # openrgb-sdk has no per-screen extras — the server is
-                # configured globally under config.openrgbSdkServer.
-                cleaned[str(n)] = entry
-            with self.config_lock:
-                prev = self.config.get("sources") or {}
-                if dict(prev) == cleaned:
-                    return
-                self.config["sources"] = cleaned
-                snapshot = json.loads(json.dumps(self.config))
-            try:
-                save_config(snapshot)
-            except Exception as e:
-                print(f"[settings] save_config failed: {e}")
-            print(f"[settings] sources -> {cleaned}")
-        elif key == "sacnOutput":
-            # v1.5.0-beta: sACN output config block. Same shape-tolerant
-            # pattern as openrgbOutput.
-            if not isinstance(value, dict):
-                print(f"[settings] sacnOutput value not a dict: {type(value).__name__}")
-                return
-            try:
-                dest = str(value.get("destination") or "multicast")
-                if dest not in ("multicast", "unicast"):
-                    dest = "multicast"
-                universes_in = value.get("universes") or {}
-                if not isinstance(universes_in, dict):
-                    universes_in = {}
-                universes: dict[str, int] = {}
-                for n in range(N_SCREENS):
-                    try:
-                        u = int(universes_in.get(str(n))
-                                or universes_in.get(n)
-                                or (n + 1))
-                    except (TypeError, ValueError):
-                        u = n + 1
-                    universes[str(n)] = max(1, min(63999, u))
-                cleaned = {
-                    "enabled":     bool(value.get("enabled", False)),
-                    "destination": dest,
-                    "unicastHost": str(value.get("unicastHost") or "")[:128],
-                    "priority":    max(0, min(200, int(value.get("priority") or 100))),
-                    "universes":   universes,
-                }
-            except (TypeError, ValueError) as e:
-                print(f"[settings] sacnOutput malformed: {e}")
-                return
-            with self.config_lock:
-                prev = self.config.get("sacnOutput") or {}
-                if dict(prev) == cleaned:
-                    return
-                self.config["sacnOutput"] = cleaned
-                snapshot = json.loads(json.dumps(self.config))
-            try:
-                save_config(snapshot)
-            except Exception as e:
-                print(f"[settings] save_config failed: {e}")
-            print(f"[settings] sacnOutput -> {cleaned}")
-        elif key == "mqttBridge":
-            # v1.5.0-beta MQTT bridge — same shape-tolerant validation.
-            if not isinstance(value, dict):
-                print(f"[settings] mqttBridge value not a dict: {type(value).__name__}")
-                return
-            # Preserve the saved password when the incoming value is
-            # the redacted sentinel ("***") — the Configurator never
-            # sees the real password, so a settings-update that keeps
-            # the field unchanged shouldn't wipe it.
-            with self.config_lock:
-                prev_pwd = str((self.config.get("mqttBridge") or {})
-                                .get("password") or "")
-            try:
-                incoming_pwd = str(value.get("password") or "")
-                if incoming_pwd in ("***", ""):
-                    incoming_pwd = prev_pwd
-                cleaned = {
-                    "enabled":         bool(value.get("enabled", False)),
-                    "host":            str(value.get("host") or "localhost")[:128],
-                    "port":            max(1, min(65535, int(value.get("port") or 1883))),
-                    "username":        str(value.get("username") or "")[:128],
-                    "password":        incoming_pwd[:256],
-                    "clientId":        str(value.get("clientId") or "signalrgb-wallpaper")[:64],
-                    "topicPrefix":     str(value.get("topicPrefix") or "signalrgb-wallpaper")[:64],
-                    "discoveryPrefix": str(value.get("discoveryPrefix")
-                                            if value.get("discoveryPrefix") is not None
-                                            else "homeassistant")[:64],
-                }
-            except (TypeError, ValueError) as e:
-                print(f"[settings] mqttBridge malformed: {e}")
-                return
-            with self.config_lock:
-                prev = self.config.get("mqttBridge") or {}
-                if dict(prev) == cleaned:
-                    return
-                self.config["mqttBridge"] = cleaned
-                snapshot = json.loads(json.dumps(self.config))
-            try:
-                save_config(snapshot)
-            except Exception as e:
-                print(f"[settings] save_config failed: {e}")
-            print(f"[settings] mqttBridge -> {dict(cleaned, password='***')}")
+                print(f"[settings] push to screen {n} failed: {e}")
 
     def _on_widget_command(self, screen: int, msg: dict):
         """Asyncio-thread callback bridging Broadcaster→BridgeRuntime. We
@@ -1005,11 +540,7 @@ class SettingsOps:
                     # Push the fresh token to every connected client
                     # so the Configurator's display updates without
                     # waiting for the next periodic settings round.
-                    for s in range(N_SCREENS):
-                        try:
-                            self.push_settings(s, self.get_settings(s))
-                        except Exception:
-                            pass
+                    self._push_all_screens()
                     print(f"[system-action] API token regenerated")
                 elif action == "rescan-plugins":
                     reg = getattr(self.broadcaster, "plugin_registry", None)
@@ -1018,11 +549,7 @@ class SettingsOps:
                             reg.rescan()
                         except Exception as e:
                             print(f"[system-action] rescan-plugins failed: {e}")
-                    for s in range(N_SCREENS):
-                        try:
-                            self.push_settings(s, self.get_settings(s))
-                        except Exception:
-                            pass
+                    self._push_all_screens()
                     print(f"[system-action] plugins rescanned")
                 elif action == "open-plugins-folder":
                     reg = getattr(self.broadcaster, "plugin_registry", None)

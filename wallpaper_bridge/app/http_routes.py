@@ -219,7 +219,7 @@ class HttpRoutes:
         # for a batch setting update on screen N. Used by the Configurator's
         # "Apply to all screens" buttons: the open WS is bound to one
         # screen, so cross-screen updates need an out-of-band channel.
-        # Each key is filtered through the same _SETTABLE_SCREEN_KEYS
+        # Each key is filtered through the same SETTABLE_SCREEN_KEYS
         # whitelist `setting-update` uses, so the HTTP path can't grow
         # the attack surface past what the WS already exposes.
         if method == "POST" and target.startswith("/screen/"):
@@ -266,7 +266,12 @@ class HttpRoutes:
                             return
                         applied = 0
                         for key, value in req.items():
-                            snap = runtime.update_screen_setting(screen_idx, str(key), value)
+                            # Widgets need fresh ids, so they are not a
+                            # plain setting.
+                            if key == "widgets":
+                                snap = runtime.replace_widgets(screen_idx, value)
+                            else:
+                                snap = runtime.update_screen_setting(screen_idx, str(key), value)
                             if snap is not None:
                                 applied += 1
                         payload = json.dumps({"ok": True, "applied": applied}).encode("utf-8")

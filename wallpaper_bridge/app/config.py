@@ -7,7 +7,7 @@ import os
 import secrets
 from pathlib import Path
 
-from .schema import CONFIG_VERSION, DEFAULT_SCREEN_SETTINGS, N_SCREENS, PRESET_SLOTS
+from .schema import CONFIG_VERSION, N_SCREENS, PRESET_SLOTS, default_screen
 
 
 # ============================================================================
@@ -169,7 +169,7 @@ def default_config() -> dict:
             # suppress discovery entirely (raw topics still publish).
             "discoveryPrefix": "homeassistant",
         },
-        "screens": {str(n): dict(DEFAULT_SCREEN_SETTINGS) for n in range(N_SCREENS)},
+        "screens": {str(n): default_screen() for n in range(N_SCREENS)},
     }
 
 
@@ -323,7 +323,7 @@ def load_config() -> dict:
     cfg.setdefault("screens", {})
     for n in range(N_SCREENS):
         s = cfg["screens"].setdefault(str(n), {})
-        for k, v in DEFAULT_SCREEN_SETTINGS.items():
+        for k, v in default_screen().items():
             s.setdefault(k, v)
         # Pad / truncate the presets list to PRESET_SLOTS so a config
         # written by an older build (with no presets) gets the right

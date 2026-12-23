@@ -10365,25 +10365,18 @@ function refreshLookBgThumb() {
 // active screen's values for those keys to every other screen via
 // POST /screen/<N>/settings.
 // ─────────────────────────────────────────────────────────────────────────────
-const SECTION_KEYS = {
-  "card-bg":      { i18n: "section.bg",
-                    keys: ["bgImage", "bgFit", "bgDim", "showStatus"] },
-  "card-glow":    { i18n: "section.glow",
-                    keys: ["showBars", "barLayout", "glowStrength",
-                           "gridBlur",  "stripesBlur",
-                           "barHeight", "barWidth"] },
-  "card-effects": { i18n: "section.effects",
-                    keys: ["ambientEffect", "ambientTint", "ambientDensity",
-                           "weatherReactiveAmbient",
-                           "effectQuality",
-                           "pixelfx", "parallax3d",
-                           "audioGlow", "audioGlowIntensity", "audioGlowTint"] },
-  "card-widgets": { i18n: "section.widgets",
-                    keys: ["widgets", "widgetsLocked"] },
+// Which keys belong to a card comes from the bridge (sectionKeys, built
+// from SCREEN_SETTINGS in app/schema.py), so a new setting cannot be
+// forgotten here.
+const APPLY_ALL_SECTIONS = {
+  "card-bg":      { i18n: "section.bg",      section: "bg" },
+  "card-glow":    { i18n: "section.glow",    section: "glow" },
+  "card-effects": { i18n: "section.effects", section: "effects" },
+  "card-widgets": { i18n: "section.widgets", section: "widgets" },
 };
 
 (function injectApplyAllButtons() {
-  for (const [cardId, spec] of Object.entries(SECTION_KEYS)) {
+  for (const [cardId, spec] of Object.entries(APPLY_ALL_SECTIONS)) {
     const card = document.getElementById(cardId);
     if (!card) continue;
     const head = card.querySelector("header.section-head");
@@ -12034,13 +12027,15 @@ if (els.restoreUpload) {
 }
 
 async function applySectionToAll(cardId, spec) {
+  const keys = (bridgeState.sectionKeys || {})[spec.section] || [];
+  if (!keys.length) return;
   if (!settings || (screenCount || 1) <= 1) return;
   const sectionName = t(spec.i18n);
   const ok = confirm(t("apply_all.confirm",
                        { section: sectionName, n: activeScreen + 1 }));
   if (!ok) return;
   const body = {};
-  for (const k of spec.keys) {
+  for (const k of keys) {
     if (k in settings) body[k] = settings[k];
   }
   if (Object.keys(body).length === 0) {

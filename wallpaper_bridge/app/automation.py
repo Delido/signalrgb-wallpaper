@@ -461,7 +461,7 @@ class ProfileWatcher:
                     snap_cycle = _snap.get("cycle")
                     if isinstance(snap_cycle, dict):
                         cur.setdefault("cycle",
-                                       dict(DEFAULT_SCREEN_SETTINGS["cycle"]))
+                                       copy.deepcopy(DEFAULT_SCREEN_SETTINGS["cycle"]))
                         for k in PRESET_CYCLE_SUBKEYS:
                             if k in snap_cycle:
                                 cur["cycle"][k] = snap_cycle[k]

@@ -30,7 +30,7 @@
 //
 // Run: node tests/test_ambient_mode.mjs
 
-import { bridgeSource } from "./sources.mjs";
+import { screenSettings } from "./sources.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -38,7 +38,6 @@ import { dirname, join } from "node:path";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const page = readFileSync(join(ROOT, "wallpaper_bridge", "wallpaper", "index.html"), "utf8");
 const conf = readFileSync(join(ROOT, "wallpaper_bridge", "configurator.html"), "utf8");
-const bridge = bridgeSource();
 
 const results = { passed: 0, failed: [] };
 function check(label, cond, detail = "") {
@@ -54,30 +53,18 @@ function check(label, cond, detail = "") {
 console.log("\nambilight mode — the setting reaches the page");
 
 // ── the bridge half of the chain ──────────────────────────────────────
-check("the setting has a default",
-      /"ambientMode":\s*False/.test(bridge),
-      "without a default the key never exists on a fresh config");
-check("it defaults to off",
-      /"ambientMode":\s*False/.test(bridge),
+const rules = screenSettings();
+check("it exists and defaults to off", rules.ambientMode?.default === false,
       "every existing install must look exactly as it did");
-// The whitelist is the step that silently drops settings. A key absent
-// here is accepted by the Configurator, sent, and discarded server-side
-// with nothing visible to the user.
-const wl = bridge.slice(bridge.indexOf("_SETTABLE_SCREEN_KEYS = {"),
-                        bridge.indexOf("_SETTABLE_SCREEN_KEYS = {") + 2500);
-check("it is on the settable whitelist", /"ambientMode"/.test(wl),
-      "otherwise setting-update accepts it and throws it away");
+check("it can be set", rules.ambientMode?.settable === true,
+      "otherwise setting-update throws it away");
 // Presets capture the visual identity of a screen. An ambilight screen
 // whose preset does not carry this restores as a normal wallpaper.
-const ps = bridge.slice(bridge.indexOf("PRESET_SNAPSHOT_KEYS = ("),
-                        bridge.indexOf("PRESET_SNAPSHOT_KEYS = (") + 1800);
-check("presets carry it", /"ambientMode"/.test(ps));
+check("presets carry it", rules.ambientMode?.preset === true);
 // ...but it must NOT be treated as a hardware-perf knob, or a Quick
 // Look could never turn it on — which is exactly what the Ambilight
 // bundle needs to do.
-const fb = bridge.slice(bridge.indexOf("_BUNDLE_FORBIDDEN_KEYS = frozenset({"),
-                        bridge.indexOf("_BUNDLE_FORBIDDEN_KEYS = frozenset({") + 400);
-check("quick looks are allowed to set it", !/ambientMode/.test(fb),
+check("quick looks are allowed to set it", rules.ambientMode?.hardware === false,
       "it is a visual choice, not a hardware preference");
 
 // ── the page half ─────────────────────────────────────────────────────
@@ -193,11 +180,11 @@ check("the switch knob moves when checked",
 // rather than dimming it.
 console.log("\nglow brightness");
 
-check("the setting has a default", /"glowBrightness":\s*100/.test(bridge),
+check("the setting has a default", rules.glowBrightness?.default === 100,
       "100 % = unchanged, so every existing install looks the same");
-check("it is on the settable whitelist", /"glowBrightness"/.test(wl));
-check("presets carry it", /"glowBrightness"/.test(ps));
-check("quick looks may set it", !/glowBrightness/.test(fb));
+check("it is on the settable whitelist", rules.glowBrightness?.settable === true);
+check("presets carry it", rules.glowBrightness?.preset === true);
+check("quick looks may set it", rules.glowBrightness?.hardware === false);
 check("the page handles it", /case "glowBrightness":/.test(page));
 check("it drives its own variable, not --glow",
       /setProperty\(\s*\n?\s*"--glow-bright"/.test(page),

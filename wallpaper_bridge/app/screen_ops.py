@@ -9,12 +9,14 @@ import time
 
 from .config import save_config, screens_dir
 from .schema import (
+    BUNDLE_FORBIDDEN_KEYS,
     DEFAULT_SCREEN_SETTINGS,
     N_SCREENS,
     PRESET_CYCLE_SUBKEYS,
     PRESET_SLOTS,
     PRESET_SNAPSHOT_KEYS,
     QUICK_LOOK_VISUAL_KEYS,
+    SETTABLE_SCREEN_KEYS,
     WIDGET_DEFAULTS,
     _NON_MIRRORED_KEYS,
 )
@@ -297,7 +299,7 @@ class ScreenOps:
             # are ignored. monitorSetup goes through the dedicated
             # sanitiser to keep its invariants.
             for key, value in settings.items():
-                if key not in self._SETTABLE_SCREEN_KEYS:
+                if key not in SETTABLE_SCREEN_KEYS:
                     continue
                 if key in ("widgets", "mirrorOf", "cycle"):
                     # widgets is handled below; mirror toggle + cycle
@@ -309,7 +311,7 @@ class ScreenOps:
                 # a "Cyberpunk Vibes" Look should not flip the DOM/
                 # Canvas renderer or kill the glass blur because the
                 # bundle author happened to have a strong CPU.
-                if key in self._BUNDLE_FORBIDDEN_KEYS:
+                if key in BUNDLE_FORBIDDEN_KEYS:
                     continue
                 if key == "monitorSetup":
                     value = self._sanitise_monitor_setup(value)
@@ -435,7 +437,7 @@ class ScreenOps:
             if k in snapshot:
                 s[k] = copy.deepcopy(snapshot[k])
         if isinstance(snapshot.get("cycle"), dict):
-            s.setdefault("cycle", dict(DEFAULT_SCREEN_SETTINGS["cycle"]))
+            s.setdefault("cycle", copy.deepcopy(DEFAULT_SCREEN_SETTINGS["cycle"]))
             for k in PRESET_CYCLE_SUBKEYS:
                 if k in snapshot["cycle"]:
                     s["cycle"][k] = snapshot["cycle"][k]

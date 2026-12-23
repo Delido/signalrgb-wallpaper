@@ -244,7 +244,11 @@ if True:
             self.applied.append((screen, key, value))
             return {"ok": True}
 
-    body = b'{"gridRenderer": "canvas", "gridBlur": 24}'
+        def replace_widgets(self, screen, widgets):
+            self.widgets = (screen, widgets)
+            return {"ok": True}
+
+    body = b'{"gridRenderer": "canvas", "gridBlur": 24, "widgets": [{"type": "clock"}]}'
     head = (b"POST /screen/0/settings HTTP/1.1\r\nHost: 127.0.0.1\r\n"
             b"Content-Length: " + str(len(body)).encode() + b"\r\n\r\n")
 
@@ -258,10 +262,11 @@ if True:
         R.eq("POST /screen/0/settings -> 200", w.status, 200)
         R.check("both keys reached update_screen_setting",
                 len(rt.applied) == 2, repr(rt.applied))
+        R.eq("widgets take their own path", rt.widgets, (0, [{"type": "clock"}]))
         R.check("the screen index is passed through",
                 all(a[0] == 0 for a in rt.applied), repr(rt.applied))
         R.check("the response reports what was applied",
-                '"applied": 2' in w.text, w.text[-60:])
+                '"applied": 3' in w.text, w.text[-60:])
     finally:
         loop.close()
 

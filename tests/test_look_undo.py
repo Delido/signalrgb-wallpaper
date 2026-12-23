@@ -141,16 +141,11 @@ def main():
           len(saved) > 0, "if this is 0, save_config was not intercepted")
 
     emit("\nwiring\n" + "=" * 68)
-    check("lookUndo has a default", re.search(r'"lookUndo":\s+None', SRC) is not None)
-    check("lookUndo is not part of a preset",
-          '"lookUndo"' not in SRC[SRC.index("PRESET_SNAPSHOT_KEYS = ("):
-                                  SRC.index(")", SRC.index("PRESET_SNAPSHOT_KEYS = ("))])
-    nm = SRC[SRC.index("_NON_MIRRORED_KEYS = frozenset({"):]
-    check("lookUndo is not copied to mirror screens",
-          '"lookUndo"' in nm[:nm.index("})")])
-    check("lookUndo cannot be set through setting-update",
-          '"lookUndo"' not in SRC[SRC.index("_SETTABLE_SCREEN_KEYS = {"):
-                                  SRC.index("}", SRC.index("_SETTABLE_SCREEN_KEYS = {"))])
+    rule = app_module("schema").SCREEN_SETTINGS["lookUndo"]
+    check("lookUndo has a default", rule.default is None)
+    check("lookUndo is not part of a preset", not rule.preset)
+    check("lookUndo is not copied to mirror screens", not rule.mirrored)
+    check("lookUndo cannot be set through setting-update", not rule.settable)
     check("the undo message is routed",
           '"quick-look-undo"' in SRC and "self.undo_quick_look(screen)" in SRC)
     check("the bridge no longer accepts a preset slot for Quick Looks",

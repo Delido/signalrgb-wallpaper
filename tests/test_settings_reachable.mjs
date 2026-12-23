@@ -24,7 +24,7 @@
 // It deliberately does NOT assert which tab a control is in. That is
 // the thing the redesign is allowed to change.
 
-import { bridgeSource } from "./sources.mjs";
+import { screenSettings } from "./sources.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -32,7 +32,6 @@ import { dirname, join } from "node:path";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..");
 const HTML = readFileSync(join(REPO, "wallpaper_bridge", "configurator.html"), "utf8");
-const BRIDGE = bridgeSource();
 
 let pass = 0, fail = 0;
 function check(label, ok, detail) {
@@ -153,19 +152,16 @@ check("every visible control has a label or aria-label",
       unlabelled.length ? unlabelled.map(c => `${c.id} (${c.card})` ).slice(0, 10).join(", ") : "");
 
 // --- the bridge's settings must all be operable -------------------------
-// _SETTABLE_SCREEN_KEYS is the contract: what the bridge will accept per
-// screen. A key with no way to set it is a dead feature.
-const keyBlock = BRIDGE.match(/_SETTABLE_SCREEN_KEYS\s*=\s*\{([\s\S]*?)\}/);
-check("_SETTABLE_SCREEN_KEYS found in bridge.py", !!keyBlock);
-if (keyBlock) {
-  const keys = [...keyBlock[1].matchAll(/"([a-zA-Z][\w]*)"/g)].map(m => m[1]);
+// The settable entries of SCREEN_SETTINGS are the contract. A key with no way to set it is a dead feature.
+{
+  const keys = Object.entries(screenSettings()).filter(([, r]) => r.settable).map(([k]) => k);
   check("bridge exposes the expected number of screen settings",
         keys.length >= 30, `found ${keys.length}`);
 
   // Each key must be handled somewhere in the Configurator's JS —
   // either sent through the settings path or named in a preset bundle.
   const unhandled = keys.filter(k => {
-    const re = new RegExp(`["'\`]${k}["'\`]|\b${k}\s*:`);
+    const re = new RegExp(`["'\`]${k}["'\`]|\\b${k}\\s*:|settings\\.${k}\\b`);
     return !re.test(HTML);
   });
   check("every bridge setting is named in the Configurator",

@@ -35,11 +35,12 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from harness import bridge_source  # noqa: E402
+from harness import app_module, bridge_source  # noqa: E402
 from harness import emit  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 BRIDGE = bridge_source()
+SCHEMA = app_module("schema")
 CONF = (REPO / "wallpaper_bridge" / "configurator.html").read_text(encoding="utf-8")
 
 passed = failed = 0
@@ -76,22 +77,12 @@ def bundle_keys():
     return keys, per_bundle
 
 
-def tuple_keys(name):
-    m = re.search(name + r"\s*=\s*\((.*?)\n\)", BRIDGE, re.S)
-    return set(re.findall(r'"(\w+)"', m.group(1))) if m else set()
-
-
-def defaults_keys():
-    m = re.search(r"DEFAULT_SCREEN_SETTINGS = \{(.*?)\n\}", BRIDGE, re.S)
-    return set(re.findall(r'^\s{4}"(\w+)":', m.group(1), re.M))
-
-
 def main():
     emit("\nQuick Look completeness\n" + "=" * 68)
 
     used, per_bundle = bundle_keys()
-    declared = tuple_keys("QUICK_LOOK_VISUAL_KEYS")
-    defaults = defaults_keys()
+    declared = set(SCHEMA.QUICK_LOOK_VISUAL_KEYS)
+    defaults = set(SCHEMA.DEFAULT_SCREEN_SETTINGS)
 
     check("the bundles were parsed", len(per_bundle) >= 8,
           f"found {len(per_bundle)}")

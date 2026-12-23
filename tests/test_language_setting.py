@@ -28,10 +28,11 @@ picker that looks fine and does nothing:
 
 import re
 import sys
+import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from harness import bridge_source  # noqa: E402
+from harness import app_module, bridge_source, load_bridge  # noqa: E402
 from harness import emit  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
@@ -54,29 +55,35 @@ def check(label, ok, detail=""):
 def main():
     emit("\nLanguage setting\n" + "=" * 68)
 
-    # --- the bridge must accept the key ---------------------------------
-    wl = re.search(r"_SETTABLE_BRIDGE_KEYS\s*=\s*\{(.*?)\n    \}", BRIDGE, re.S)
-    check("_SETTABLE_BRIDGE_KEYS found", bool(wl))
-    if wl:
-        keys = re.findall(r'"(\w+)"', wl.group(1))
-        check('"language" is whitelisted', "language" in keys,
-              "without it the WS dispatch drops the update silently")
+    # --- the bridge accepts, checks and applies the key -----------------
+    load_bridge()
+    ops = app_module("settings_ops")
+    calls = []
+    ops.save_config = lambda cfg: calls.append(("save", cfg["language"]))
+    ops.init_language = lambda cfg: calls.append(("resolve", cfg["language"]))
 
-    # --- and handle it ---------------------------------------------------
-    branch = re.search(r'elif key == "language":(.*?)\n        elif ', BRIDGE, re.S)
-    check("language branch exists in update_bridge_setting", bool(branch))
-    if branch:
-        body = branch.group(1)
-        check("only auto/en/de are accepted",
-              re.search(r'not in \("auto", "en", "de"\)', body) is not None,
-              "an unvalidated value would leave the UI without a table")
-        check("a rejected value returns without persisting",
-              re.search(r"not recognised[\s\S]{0,80}return", body) is not None)
-        check("the choice is persisted", "save_config(snapshot)" in body)
-        check("the resolver runs again so no restart is needed",
-              "init_language(snapshot)" in body,
-              "config alone does not change _CURRENT_LANG")
-        check("connected pages are re-pushed", "push_settings" in body)
+    class Runtime(ops.SettingsOps):
+        config_lock = threading.RLock()
+        config = {"language": "auto"}
+        broadcaster = None
+
+        def _get_settings(self, n):
+            return {}
+
+        def push_settings(self, n, settings):
+            calls.append(("push", n))
+
+    rt = Runtime()
+    rt.update_bridge_setting("language", "de")
+    check("the choice is stored", rt.config["language"] == "de")
+    check("saved, resolved again, then pushed to every screen",
+          calls == [("save", "de"), ("resolve", "de")] + [("push", n) for n in range(4)],
+          str(calls))
+    calls.clear()
+    rt.update_bridge_setting("language", "klingon")
+    check("an unknown language is refused, nothing is saved or pushed",
+          rt.config["language"] == "de" and not calls,
+          "an unvalidated value would leave the UI without a table")
 
     # init_language must actually exist under that name — an invented
     # helper name would only fail at runtime, on the click.
