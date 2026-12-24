@@ -20,6 +20,35 @@ from __future__ import annotations
 # to a generic stub if a version isn't listed here yet.
 # ─────────────────────────────────────────────────────────────────────────────
 RELEASE_NOTES = {
+    "2.8.1": {
+        "title_en": "What's new in v2.8.1",
+        "title_de": "Was ist neu in v2.8.1",
+        "body_en": (
+            "**Security update, please install.** A web site open in your "
+            "browser could send commands to the bridge on your PC: "
+            "replace your settings through the restore function, change "
+            "the library, or read your settings including the REST API "
+            "token. The bridge now refuses such requests. It was never "
+            "reachable from the network, and we know of no case where "
+            "this was used.\n\nIf you use the REST API token, create a new "
+            "one under System. The wallpaper itself is unchanged; no "
+            "re-import needed.\n\nThanks to Ugur Celik (ucsurf) for the "
+            "report."
+        ),
+        "body_de": (
+            "**Sicherheitsupdate, bitte installieren.** Eine im Browser "
+            "ge\u00f6ffnete Webseite konnte der Bridge auf deinem PC Befehle "
+            "schicken: \u00fcber die Wiederherstellung deine Einstellungen "
+            "ersetzen, die Bibliothek \u00e4ndern oder deine Einstellungen "
+            "samt REST-API-Token auslesen. Die Bridge lehnt solche "
+            "Anfragen jetzt ab. Aus dem Netzwerk war sie nie erreichbar, "
+            "und uns ist kein Fall bekannt, in dem das ausgenutzt wurde.\n\n"
+            "Wenn du den REST-API-Token nutzt, erzeuge unter System einen "
+            "neuen. Das Wallpaper selbst ist unver\u00e4ndert, ein Neu-Import "
+            "ist nicht n\u00f6tig.\n\nDanke an Ugur Celik (ucsurf) f\u00fcr die "
+            "Meldung."
+        ),
+    },
     "2.8.0": {
         "title_en": "What's new in v2.8.0",
         "title_de": "Was ist neu in v2.8.0",

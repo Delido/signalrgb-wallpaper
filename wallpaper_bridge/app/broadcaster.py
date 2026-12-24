@@ -5,13 +5,13 @@ from __future__ import annotations
 import asyncio
 import json
 
+from .access import PAGE_COMMANDS, is_null_origin, refusal
 from .http_routes import HttpRoutes
 from .i18n import current_lang
 from .updater import _parse_version
 from .version import MIN_WALLPAPER_VERSION, WALLPAPER_VERSION, WS_PROTOCOL_VERSION
 from .wire import (
     PONG_SENTINEL,
-    _cors_origin_value,
     _encode_frame,
     encode_binary_frame,
     encode_ping_frame,
@@ -257,8 +257,7 @@ class Broadcaster(HttpRoutes):
                 "type": "settings", "screen": screen,
                 "data": settings, "language": current_lang(),
                 "screenCount": int(self.get_screen_count()),
-                "profiles": self._get_profiles_for_push(),
-                "bridge": self.get_bridge_state(),
+                **self._configurator_only(role),
                 # v1.5.0-beta plugin API: catalogue of discovered
                 # 3rd-party widget plugins. The Configurator surfaces
                 # them in the picker as `plugin/<name>` entries, and
@@ -585,19 +584,22 @@ class Broadcaster(HttpRoutes):
             return
         # Surface the active UI language alongside the per-screen data so
         # the Configurator can localise itself off a single push.
-        msg = json.dumps({"type": "settings", "screen": screen,
-                          "data": settings, "language": current_lang(),
-                          "screenCount": int(self.get_screen_count()),
-                          "profiles": self._get_profiles_for_push(),
-                          "bridge": self.get_bridge_state(),
-                          "wsProtocolVersion": WS_PROTOCOL_VERSION})
-        frame = encode_text_frame(msg)
+        base = {"type": "settings", "screen": screen,
+                "data": settings, "language": current_lang(),
+                "screenCount": int(self.get_screen_count()),
+                "wsProtocolVersion": WS_PROTOCOL_VERSION}
+        roles = getattr(self, "client_roles", {})
+        frames = {}
         dead = []
         for w in clients:
             try:
                 if self._client_should_skip(w):
                     continue
-                w.write(frame)
+                full = roles.get(w) == "configurator"
+                if full not in frames:
+                    frames[full] = encode_text_frame(json.dumps(
+                        {**base, **self._configurator_only(roles.get(w))}))
+                w.write(frames[full])
             except Exception:
                 dead.append(w)
         for w in dead:
@@ -608,6 +610,14 @@ class Broadcaster(HttpRoutes):
 
     def push_settings_threadsafe(self, screen: int, settings: dict):
         asyncio.run_coroutine_threadsafe(self.push_settings(screen, settings), self.loop)
+
+    def _configurator_only(self, role) -> dict:
+        """Bridge-wide state (API token, broker, app rules). The wallpaper
+        page has no use for it, so it does not get it."""
+        if role != "configurator":
+            return {}
+        return {"profiles": self._get_profiles_for_push(),
+                "bridge": self.get_bridge_state()}
 
     def _get_profiles_for_push(self) -> list:
         """Pull the latest profiles list from the runtime config. Returns
@@ -721,7 +731,28 @@ class Broadcaster(HttpRoutes):
         method = parts[0] if len(parts) >= 1 else ""
         target = parts[1] if len(parts) >= 2 else ""
 
-        if headers.get(b"upgrade", b"").lower() == b"websocket":
+        websocket = headers.get(b"upgrade", b"").lower() == b"websocket"
+        peer = getattr(writer, "get_extra_info", lambda _n: None)("peername")
+        port = peer[1] if peer else 0
+        # Identifying the client process is a short blocking call and only
+        # needed for `Origin: null`; everything else is string compares.
+        if is_null_origin(headers):
+            why = await asyncio.get_running_loop().run_in_executor(
+                None, refusal, method, headers, port, websocket, None, target)
+        else:
+            why = refusal(method, headers, port, websocket)
+        if why:
+            origin = headers.get(b"origin", b"").decode("latin-1")[:120]
+            print(f"[access] {method} {target.split('?', 1)[0][:80]!r} "
+                  f"origin={origin!r}: {why}")
+            http_error(writer, 403, why, request_headers=headers)
+            try: await writer.drain()
+            except Exception: pass
+            try: writer.close()
+            except Exception: pass
+            return
+
+        if websocket:
             return await self._serve_websocket(reader, writer, request, target)
 
         await self._route_image(method, target, headers, reader, writer)
@@ -913,43 +944,7 @@ class Broadcaster(HttpRoutes):
             print(f"[ws] version-mismatch push failed: {e}")
 
     async def _serve_websocket(self, reader, writer, request, target):
-        # v1.2.13: WS Origin check. Browsers send the page's Origin on
-        # the WS handshake; we reject anything not in the allowlist.
-        # Without this, a malicious local script the user accidentally
-        # loaded (browser tab, mail-client preview, etc.) could open
-        # ws://127.0.0.1:17320/?screen=0 and start dispatching
-        # `setting-update` / `widget-add` / `system-action` messages
-        # against the bridge. Lively / WE WebView2 pages send
-        # `Origin: null` (file://-style), which is whitelisted.
-        # Tools that connect without an Origin at all (curl, custom
-        # plugins, the SignalRGB plugin itself if it ever grows a WS
-        # client) keep working — the check is opt-in to refusal.
-        try:
-            req_headers = parse_http_headers(request)
-            origin = req_headers.get(b"origin")
-            # v1.2.13.X: route through _cors_origin_value so the same
-            # pattern fallback (any `*.localhost` host, covers
-            # Wallpaper Engine's random-hex WebView2 origin) applies
-            # to the WS handshake as well as the HTTP CORS header.
-            if origin and not _cors_origin_value(origin):
-                try: origin_str = origin.decode("latin-1", "replace").strip()
-                except Exception: origin_str = "<binary>"
-                print(f"[ws] rejecting WS handshake from disallowed Origin: {origin_str!r}")
-                try:
-                    writer.write(
-                        b"HTTP/1.1 403 Forbidden\r\n"
-                        b"Content-Length: 0\r\n"
-                        b"Connection: close\r\n\r\n"
-                    )
-                    await writer.drain()
-                except Exception: pass
-                writer.close()
-                return
-        except Exception:
-            # If anything fails parsing the Origin we fall through to
-            # the existing handshake — better to break gracelessly
-            # than to lock out a legit client we didn't anticipate.
-            pass
+        # Host and Origin were checked in handle_client (app/access.py).
         response = make_handshake(request)
         if not response:
             writer.close()
@@ -958,6 +953,8 @@ class Broadcaster(HttpRoutes):
         await writer.drain()
         screen = parse_query_screen(target)
         role = parse_query_role(target)
+        if is_null_origin(parse_http_headers(request)):
+            role = "wallpaper"      # never the Configurator
         await self.add(writer, screen, role)
         try:
             while not writer.is_closing():
@@ -1029,6 +1026,10 @@ class Broadcaster(HttpRoutes):
                         )
                     except Exception as e:
                         print(f"[diag] malformed report: {e}")
+                    continue
+                if role != "configurator" and (
+                        not isinstance(msg, dict)
+                        or msg.get("type") not in PAGE_COMMANDS):
                     continue
                 self.handle_client_message(screen, msg)
         except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError, OSError):

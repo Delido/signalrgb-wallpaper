@@ -89,7 +89,7 @@ class SettingsOps:
             head, rel = parts
             if head == "library":
                 target = (lib_root / rel).resolve()
-                if not str(target).startswith(str(lib_root)):
+                if not target.is_relative_to(lib_root):
                     continue
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with zf.open(name) as src, open(target, "wb") as dst:
@@ -97,7 +97,7 @@ class SettingsOps:
                 copied["library"] += 1
             elif head == "screens":
                 target = (scr_root / rel).resolve()
-                if not str(target).startswith(str(scr_root)):
+                if not target.is_relative_to(scr_root):
                     continue
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with zf.open(name) as src, open(target, "wb") as dst:

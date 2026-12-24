@@ -6,6 +6,16 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.8.1] - 2026-12-24
+
+### Security
+
+- Cross-site requests: `POST /restore` and every other changing HTTP route accepted requests from any web site. They now need an own origin, or none at all (local programs). Reported by Ugur Celik (ucsurf).
+- `Origin: null` was trusted, but any site can produce it with a sandboxed iframe. That opened the WebSocket with full control and exposed the API token. It is now accepted only from a Lively or Wallpaper Engine process, and never for changes over HTTP.
+- DNS rebinding: requests whose `Host` is not a loopback name are refused.
+- API token, broker settings and profiles are sent to the Configurator only; other WebSocket clients are limited to the commands of the wallpaper page. Scripts that change settings over the WebSocket need `role=configurator`.
+- Restore: the path check compared strings, so a ZIP entry could land in a sibling folder such as `library-x`.
+
 ## [2.8.0] - 2026-12-23
 
 Stable cut of the 2.7.0 and 2.8.0 beta lines; see the entries below for detail. 2.7.0 was prepared but not published on its own.

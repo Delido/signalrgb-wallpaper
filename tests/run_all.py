@@ -27,6 +27,7 @@ PY_SUITES = [
     ("WS lifecycle (python)", HERE / "test_ws_lifecycle.py"),
     ("Logging + diagnostics (python)", HERE / "test_logging.py"),
     ("HTTP routing (python)", HERE / "test_http_routing.py"),
+    ("cross-site access (python)", HERE / "test_access.py"),
     ("Version ordering (python)", HERE / "test_version_order.py"),
     ("Port override (python)", HERE / "test_port_override.py"),
     ("Language setting (python)", HERE / "test_language_setting.py"),

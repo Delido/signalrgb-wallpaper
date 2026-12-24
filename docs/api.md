@@ -41,6 +41,17 @@ Every `/api/v1/*` endpoint accepts `Authorization: Bearer
 `::1` doesn't need the header. Anything else (when LAN-binding
 opt-in lands) must supply a valid token or gets a 401.
 
+**Web pages are kept out.** Requests are refused with a 403 when
+
+- the `Host` header is not `127.0.0.1`, `localhost`, `*.localhost` or `::1`,
+- a `POST`, `PUT`, `PATCH`, `DELETE` or WebSocket carries a foreign `Origin`,
+- the `Origin` is `null` and the client is not Lively or Wallpaper Engine.
+
+Scripts and tools such as curl send no `Origin` and are not affected. A
+WebSocket client that changes settings must connect with
+`role=configurator`; without it only the commands of the wallpaper page
+(widget changes, viewport) are accepted and the token is not sent.
+
 `/api/openapi.json` is public regardless — the spec itself is
 not a secret.
 
