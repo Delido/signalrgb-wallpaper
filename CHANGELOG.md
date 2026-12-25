@@ -6,6 +6,19 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.9.0-beta.1] - 2026-12-25
+
+### Added
+
+- Glimmer as a colour source next to SignalRGB. `app/glimmer.py` reads `127.0.0.1:4870/api/v1/status`; `/health` reports `glimmer_running`, `glimmer_version`, `glimmer_status`, `glimmer_sensors_count` and `colour_sender`. Setup, status, notice, installer and docs accept either app. The stored source type stays `signalrgb`.
+- Glimmer's sensors in the hardware-sensor widget and picker (`Glimmer / <name>`), also for automatic roles. Order: SignalRGB, Glimmer, LibreHardwareMonitor.
+
+### Fixed
+
+- `signalrgb_running` was always true: the check matched `SignalRGBBridge.exe` itself and `SignalRgbService.exe`.
+- The measured frame rate stayed on its last value after the sender stopped, so `frames_arriving` stayed true. It now drops to 0 after 3 s.
+- The status chip said "paused · fullscreen" while frames were arriving.
+
 ## [2.8.1] - 2026-12-24
 
 ### Security

@@ -12,6 +12,7 @@ from .automation import CycleScheduler, HotkeyListener, ProfileWatcher
 from .broadcaster import Broadcaster
 from .config import config_path
 from .env import UDP_HOST, UDP_PORT, WS_HOST, WS_PORT, psutil
+from .glimmer import GlimmerPoller
 from .library import _candidate_documents_dirs
 from .mqtt_bridge import MqttBridge, _redact_mqtt
 from .openrgb_io import (
@@ -30,6 +31,7 @@ from .signalrgb_sensors import (
     SIGNALRGB_SENSOR_PAUSE_GRACE_S,
     SensorSources,
     SignalRgbWebPipePoller,
+    _is_signalrgb_process,
     _resolve_auto_sensor,
 )
 from .sources import SourceManager, UdpReceiver
@@ -301,8 +303,7 @@ class BridgeRuntime(ScreenOps, SettingsOps):
         signalrgb_running = False
         try:
             for p in psutil.process_iter(["name"]):
-                n = (p.info.get("name") or "").lower()
-                if "signalrgb" in n:
+                if _is_signalrgb_process(p.info.get("name")):
                     signalrgb_running = True
                     break
         except Exception:
@@ -422,6 +423,16 @@ class BridgeRuntime(ScreenOps, SettingsOps):
                 pass
             fps_per_screen.append(round(f, 1))
         frames_arriving = any(f > 0 for f in fps_per_screen)
+        # Both speak the same UDP format. Glimmer stops while SignalRGB
+        # runs and says so, so its own status decides.
+        gl_poller = getattr(self, "glimmer", None)
+        gl = gl_poller.get_status() if gl_poller is not None else {}
+        colour_sender = ""
+        if frames_arriving:
+            if gl.get("running") and gl.get("status") == "on":
+                colour_sender = "glimmer"
+            elif signalrgb_running:
+                colour_sender = "signalrgb"
 
         # v2.4.4-beta.24: whether the fullscreen watcher currently has
         # the wallpaper paused.
@@ -489,6 +500,12 @@ class BridgeRuntime(ScreenOps, SettingsOps):
             "plugin_path":       str(plugin_path) if plugin_path else "",
             "plugin_dir":        str(plugin_path.parent) if plugin_path else "",
             "signalrgb_running": signalrgb_running,
+            "glimmer_running":   bool(gl.get("running")),
+            "glimmer_version":   gl.get("version") or "",
+            # "on" | "off" | "waiting" | "blocked", or empty
+            "glimmer_status":    gl.get("status") or "",
+            "glimmer_sensors_count": int(gl.get("sensorCount") or 0),
+            "colour_sender":     colour_sender,
             "paused":            paused,
             "pages_connected":   pages_connected,
             "screen_count":      screen_count,
@@ -588,7 +605,9 @@ class BridgeRuntime(ScreenOps, SettingsOps):
             mode=self._signalrgb_sensor_mode,
             wanted=self._signalrgb_wanted_paths)
         self.signalrgb_sensors.start()
-        self.sensor_sources = SensorSources(self.hwmon, self.signalrgb_sensors)
+        self.glimmer = GlimmerPoller(should_poll=self._poller_gate("hardware-sensor"))
+        self.glimmer.start()
+        self.sensor_sources = SensorSources(self.hwmon, self.signalrgb_sensors, self.glimmer)
         self.broadcaster.hwmon_provider = self.sensor_sources
         # Expose the runtime so /backup and /restore HTTP handlers can
         # call back into config + persistence without needing the

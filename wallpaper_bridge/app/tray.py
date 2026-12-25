@@ -210,12 +210,15 @@ class SystemStatusDialog:
             try: webbrowser.open(f"http://{WS_HOST}:{WS_PORT}/help")
             except Exception: pass
 
+        # Glimmer needs no plugin file; "blocked" means it has stepped back
+        # because SignalRGB (or a similar app) is in charge.
+        glimmer = status["glimmer_running"] and status["glimmer_status"] != "blocked"
         entries = [
-            (status["plugin_present"],
+            (status["plugin_present"] or glimmer,
              tr("status.plugin"),
              tr("status.btn.open_plugins"),
              open_plugin_dir),
-            (status["signalrgb_running"],
+            (status["signalrgb_running"] or glimmer,
              tr("status.signalrgb"),
              tr("status.btn.get_signalrgb"),
              open_signalrgb_dl),

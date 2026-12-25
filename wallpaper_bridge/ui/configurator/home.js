@@ -278,7 +278,7 @@ function renderHomeDashboard() {
   const h = _lastHealth || {};
   const fpsList = (h.fps_per_screen || []).filter((v) => v > 0);
   const fps = fpsList.length ? Math.round(Math.max(...fpsList)) : 0;
-  const srgbOk = !!h.signalrgb_running && !!h.frames_arriving;
+  const srgbOk = !!(h.signalrgb_running || h.glimmer_running) && !!h.frames_arriving;
   const pagesOk = (h.pages_connected || 0) > 0;
   const flow = dash.querySelector("#hd-flow");
   flow.innerHTML =
@@ -290,7 +290,7 @@ function renderHomeDashboard() {
   const rings = flow.querySelectorAll(".hd-ring");
   const subs = flow.querySelectorAll(".hd-sub");
   rings[0].textContent = fps ? fps + " fps" : "—";
-  subs[0].textContent = "SignalRGB";
+  subs[0].textContent = t("chip." + colourSender(h));
   rings[1].textContent = "v" + String((bridgeState && bridgeState.appVersion) || "").split("-")[0];
   subs[1].textContent = t("home.flow_bridge");
   rings[2].textContent = (h.pages_connected || 0) + " / " + (h.screen_count || screenCount || 1);
@@ -342,6 +342,13 @@ function renderHomeDashboard() {
   );
 }
 
+// Which app the colours come from. While nothing arrives, the one that
+// is running; SignalRGB if neither is.
+function colourSender(h) {
+  if (h.colour_sender) return h.colour_sender;
+  return h.glimmer_running && !h.signalrgb_running ? "glimmer" : "signalrgb";
+}
+
 // Status chips under the top bar, for the
 // things that decide whether anything shows on the desktop at all.
 function renderStatusChips() {
@@ -355,15 +362,18 @@ function renderStatusChips() {
     const fps = fpsList.length ? Math.round(Math.max(...fpsList)) : 0;
     let state = "off", val = t("chip.not_running");
     if (h.paused) { state = "warn"; val = t("chip.paused"); }
-    else if (h.fullscreen_anywhere) { state = "warn"; val = t("chip.fullscreen"); }
-    else if (h.signalrgb_running && h.frames_arriving) { state = "ok"; val = t("chip.sending", { fps }); }
-    else if (h.signalrgb_running) { state = "warn"; val = t("chip.idle"); }
-    chips.push({ state, label: t("chip.signalrgb"), val });
+    else if (h.fullscreen_anywhere && !h.frames_arriving) { state = "warn"; val = t("chip.fullscreen"); }
+    else if ((h.signalrgb_running || h.glimmer_running) && h.frames_arriving) { state = "ok"; val = t("chip.sending", { fps }); }
+    else if (h.signalrgb_running || h.glimmer_running) { state = "warn"; val = t("chip.idle"); }
+    chips.push({ state, label: t("chip." + colourSender(h)), val });
     chips.push({ state: h.pages_connected > 0 ? "ok" : "off", label: t("chip.pages"),
                  val: t("chip.pages_n", { n: h.pages_connected || 0 }) });
     if (h.signalrgb_sensors_state === "online") {
       chips.push({ state: "ok", label: t("chip.sensors"),
-                   val: t("chip.sensors_n", { n: h.signalrgb_sensors_count || 0 }) });
+                   val: t("chip.sensors_n", { n: h.signalrgb_sensors_count || 0, app: "SignalRGB" }) });
+    } else if (h.glimmer_sensors_count > 0) {
+      chips.push({ state: "ok", label: t("chip.sensors"),
+                   val: t("chip.sensors_n", { n: h.glimmer_sensors_count, app: "Glimmer" }) });
     }
   }
   if (bs.autostartSupported) {

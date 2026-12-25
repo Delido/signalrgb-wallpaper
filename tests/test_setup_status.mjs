@@ -108,6 +108,25 @@ console.log("\nit blames the cause, not the symptom");
                        frames_arriving: false, pages_per_screen: [0, 0] }) === "plugin");
 }
 
+console.log("\nGlimmer instead of SignalRGB");
+{
+  const G = { ...HEALTHY, plugin_present: false, signalrgb_running: false,
+              glimmer_running: true, glimmer_status: "on" };
+  check("Glimmer alone, without the plugin file, is a complete setup",
+        firstProblem(G) === null);
+  const silent = { ...G, glimmer_status: "off", frames_arriving: false };
+  check("Glimmer sending nothing is the frames step", firstProblem(silent) === "frames");
+  const frames = STEPS.find((s) => s.id === "frames");
+  check("...with Glimmer's own instruction",
+        frames.textKey(silent) === "setup.step.frames_glimmer"
+        && /"setup\.step\.frames_glimmer"[\s\S]{0,400}?de:/.test(CFG));
+  check("with SignalRGB running it stays SignalRGB's instruction",
+        !frames.textKey({ ...silent, signalrgb_running: true }));
+  check("Glimmer that stepped back does not replace the plugin file",
+        firstProblem({ ...G, signalrgb_running: true, glimmer_status: "blocked",
+                       frames_arriving: false }) === "plugin");
+}
+
 console.log("\nit survives a health payload it doesn't recognise");
 {
   // /health is fetched over HTTP and could answer with an older or

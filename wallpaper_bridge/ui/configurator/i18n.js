@@ -30,8 +30,8 @@ const TRANSLATIONS = {
       + "lass die Option „SignalRGB-Plugin“ angehakt — ohne sie kann SignalRGB nicht mit "
       + "dem Wallpaper sprechen." },
   "setup.step.signalrgb":   {
-    en: "SignalRGB isn't running. Start it — the wallpaper gets its colours from there.",
-    de: "SignalRGB läuft nicht. Starte es — das Wallpaper bekommt seine Farben von dort." },
+    en: "Neither SignalRGB nor Glimmer is running. Start one of them — the wallpaper gets its colours from there.",
+    de: "Weder SignalRGB noch Glimmer läuft. Starte eins davon — das Wallpaper bekommt seine Farben von dort." },
   "setup.step.frames":      {
     en: "SignalRGB is running but isn't sending anything. Open SignalRGB, go to Devices, "
       + "and drag \"Desktop Wallpaper\" onto the layout. Until it sits on the canvas it "
@@ -39,6 +39,9 @@ const TRANSLATIONS = {
     de: "SignalRGB läuft, sendet aber nichts. Öffne SignalRGB, geh auf Geräte und zieh "
       + "„Desktop Wallpaper“ auf die Fläche. Solange es nicht dort liegt, bekommt es keine "
       + "Farben — und das sieht genau aus wie ein schwarzes Wallpaper." },
+  "setup.step.frames_glimmer": {
+    en: "Glimmer is running but isn't sending anything. Open Glimmer and switch on the wallpaper output.",
+    de: "Glimmer läuft, sendet aber nichts. Öffne Glimmer und schalte die Ausgabe an das Wallpaper ein." },
   "setup.step.assigned":    {
     en: "No wallpaper is running on at least one screen. Open Lively or Wallpaper Engine "
       + "and set \"SignalRGB Glow\" as the wallpaper for that monitor.",
@@ -90,9 +93,9 @@ const TRANSLATIONS = {
   // v1.5.0-beta: per-screen colour-source picker labels.
   "sources.header":             { en: "Colour source per screen (beta)",
                                   de: "Farbquelle pro Bildschirm (Beta)" },
-  "sources.hint":               { en: "Picks where each screen's live glow colour comes from. SignalRGB is the default — the wallpaper follows whatever effect SignalRGB is running. Switch a screen to OpenRGB to mirror the current LEDs of an OpenRGB device, or to sACN to listen for an incoming E1.31 universe.",
-                                  de: "Wählt für jeden Bildschirm, woher die Glow-Farbe kommt. SignalRGB ist Standard — das Wallpaper folgt dem laufenden SignalRGB-Effekt. Auf OpenRGB stellen, um die aktuellen LEDs eines OpenRGB-Geräts zu spiegeln, oder auf sACN, um ein eingehendes E1.31-Universe zu empfangen." },
-  "sources.type.signalrgb":     { en: "SignalRGB",         de: "SignalRGB" },
+  "sources.hint":               { en: "Picks where each screen's live glow colour comes from. SignalRGB / Glimmer is the default — the wallpaper follows the effect running there. Switch a screen to OpenRGB to mirror the current LEDs of an OpenRGB device, or to sACN to listen for an incoming E1.31 universe.",
+                                  de: "Wählt für jeden Bildschirm, woher die Glow-Farbe kommt. SignalRGB / Glimmer ist Standard — das Wallpaper folgt dem Effekt, der dort läuft. Auf OpenRGB stellen, um die aktuellen LEDs eines OpenRGB-Geräts zu spiegeln, oder auf sACN, um ein eingehendes E1.31-Universe zu empfangen." },
+  "sources.type.signalrgb":     { en: "SignalRGB / Glimmer", de: "SignalRGB / Glimmer" },
   "sources.type.openrgb":       { en: "OpenRGB",           de: "OpenRGB" },
   "sources.type.sacn":          { en: "sACN / E1.31",      de: "sACN / E1.31" },
   "sources.type.openrgb_sdk":   { en: "OpenRGB SDK",       de: "OpenRGB SDK" },
@@ -570,6 +573,8 @@ const TRANSLATIONS = {
                                de: "alle Sensoren \u2014 ein Sensorname kommt auf diesem PC doppelt vor" },
   "sensors.sig.paused":     { en: "SignalRGB: reading paused while the wallpaper is paused",
                               de: "SignalRGB: Abfrage ruht, solange das Wallpaper pausiert" },
+  "sensors.glimmer.online": { en: "Glimmer: {n} sensors",
+                              de: "Glimmer: {n} Sensoren" },
   "sensors.lhm.online":     { en: "LibreHardwareMonitor: {n} sensors",
                               de: "LibreHardwareMonitor: {n} Sensoren" },
   "sensors.lhm.offline":    { en: "LibreHardwareMonitor: not running (optional)",
@@ -721,6 +726,7 @@ const TRANSLATIONS = {
   "side.version":           { en: "Bridge v{v}",          de: "Bridge v{v}" },
   "side.port":              { en: "Port {p}",             de: "Port {p}" },
   "chip.signalrgb":         { en: "SignalRGB",            de: "SignalRGB" },
+  "chip.glimmer":           { en: "Glimmer",              de: "Glimmer" },
   "chip.sending":           { en: "sending · {fps} fps",  de: "sendet · {fps} fps" },
   "chip.idle":              { en: "running, no frames",   de: "läuft, keine Frames" },
   "chip.not_running":       { en: "not running",          de: "läuft nicht" },
@@ -732,7 +738,7 @@ const TRANSLATIONS = {
   "chip.on":                { en: "on",                   de: "an" },
   "chip.off":               { en: "off",                  de: "aus" },
   "chip.sensors":           { en: "Sensors",              de: "Sensoren" },
-  "chip.sensors_n":         { en: "{n} from SignalRGB",   de: "{n} aus SignalRGB" },
+  "chip.sensors_n":         { en: "{n} from {app}",       de: "{n} aus {app}" },
   "home.active_look":       { en: "Current background",   de: "Aktueller Hintergrund" },
   "home.backgrounds":       { en: "Backgrounds",          de: "Hintergründe" },
   "home.no_bg":             { en: "No background image",  de: "Kein Hintergrundbild" },

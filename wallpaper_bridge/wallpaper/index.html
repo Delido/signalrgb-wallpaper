@@ -2337,12 +2337,12 @@ const STANDBY_TEXT = {
          "Starte <code>SignalRGBBridge.exe</code> — Glow und Widgets kommen von selbst zurück."],
   },
   noframes: {
-    en: ["SignalRGB isn't sending anything",
+    en: ["No colours from SignalRGB or Glimmer",
          "The bridge is connected, but no colours are arriving.",
-         "Open SignalRGB → Devices and drag <b>Desktop Wallpaper</b> onto the layout."],
-    de: ["SignalRGB sendet nichts",
+         "SignalRGB: drag <b>Desktop Wallpaper</b> onto the layout. Glimmer: switch on wallpaper output."],
+    de: ["Keine Farben von SignalRGB oder Glimmer",
          "Die Bridge ist verbunden, es kommen aber keine Farben an.",
-         "Öffne SignalRGB → Geräte und zieh <b>Desktop Wallpaper</b> auf die Fläche."],
+         "SignalRGB: <b>Desktop Wallpaper</b> auf die Fläche ziehen. Glimmer: Wallpaper-Ausgabe einschalten."],
   },
 };
 let _standbyReason = "offline";
@@ -8305,9 +8305,9 @@ const SENSOR_AUTO_ROLES = {
 function _resolveAutoSensor(role, hwmon) {
   const spec = SENSOR_AUTO_ROLES[role];
   if (!spec || !hwmon) return "";
+  const rank = (p) => p.startsWith("SignalRGB / ") ? 0 : p.startsWith("Glimmer / ") ? 1 : 2;
   const paths = Object.keys(hwmon).sort((a, b) => {
-    const sa = a.indexOf("SignalRGB / ") === 0 ? 0 : 1;
-    const sb = b.indexOf("SignalRGB / ") === 0 ? 0 : 1;
+    const sa = rank(a), sb = rank(b);
     return (sa - sb) || (a < b ? -1 : a > b ? 1 : 0);
   });
   for (const re of spec.prefer) {

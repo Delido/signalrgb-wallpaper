@@ -27,6 +27,9 @@ class UdpReceiver(asyncio.DatagramProtocol):
     # chunk count, the RGB bytes accumulator, and the per-chunk arrival
     # bitmap so we know when reassembly is complete.
     _STALE_AFTER_S = 0.2
+    # Unchanged pictures arrive once a second, so a window is at most ~2 s
+    # old while someone is sending. Older than this: the sender is gone.
+    _FPS_STALE_S = 3.0
 
     def __init__(self, broadcaster: Broadcaster,
                  source_mgr: "SourceManager",
@@ -59,7 +62,12 @@ class UdpReceiver(asyncio.DatagramProtocol):
         window forward when it expires."""
         now = self.loop.time()
         start = self._fps_window_start_per_screen.get(screen, 0.0)
-        if now - start >= 1.0:
+        if now - start >= self._FPS_STALE_S:
+            # First frame after a break; the old count says nothing.
+            self._fps_measured_per_screen[screen] = 0.0
+            self._fps_counter_per_screen[screen] = 1
+            self._fps_window_start_per_screen[screen] = now
+        elif now - start >= 1.0:
             # Window closed — commit the count as the measured rate
             # and reset for the next second.
             self._fps_measured_per_screen[screen] = float(
@@ -72,7 +80,11 @@ class UdpReceiver(asyncio.DatagramProtocol):
 
     def get_measured_fps(self, screen: int) -> float:
         """Most recent fully-sampled 1 s frame rate for `screen`.
-        Returns 0.0 until the first window closes."""
+        Returns 0.0 until the first window closes, and again once
+        nothing has arrived for a few seconds."""
+        start = self._fps_window_start_per_screen.get(screen)
+        if start is None or self.loop.time() - start > self._FPS_STALE_S:
+            return 0.0
         return self._fps_measured_per_screen.get(screen, 0.0)
 
     def datagram_received(self, data: bytes, addr):

@@ -20,6 +20,34 @@ from __future__ import annotations
 # to a generic stub if a version isn't listed here yet.
 # ─────────────────────────────────────────────────────────────────────────────
 RELEASE_NOTES = {
+    "2.9.0-beta.1": {
+        "title_en": "What's new in v2.9.0-beta.1",
+        "title_de": "Was ist neu in v2.9.0-beta.1",
+        "body_en": (
+            "**Glimmer works instead of SignalRGB.** If Glimmer is "
+            "running, the bridge finds it by itself: colours, setup and "
+            "status work without SignalRGB and without the plugin file. "
+            "Its temperatures, fan speeds and battery levels are "
+            "available in the hardware sensor widget.\n\n**Honest status.** "
+            "The Configurator showed SignalRGB as running even when it "
+            "was closed, and kept showing the last frame rate after the "
+            "colours had stopped. Both are fixed.\n\nRe-import the "
+            "wallpaper bundles for the new notice text; everything else "
+            "works without it."
+        ),
+        "body_de": (
+            "**Glimmer geht jetzt anstelle von SignalRGB.** L\u00e4uft "
+            "Glimmer, findet die Bridge es von selbst: Farben, "
+            "Einrichtung und Status funktionieren ohne SignalRGB und ohne "
+            "Plugin-Datei. Temperaturen, L\u00fcfterdrehzahlen und Akkust\u00e4nde "
+            "stehen im Hardware-Sensor-Widget zur Auswahl.\n\n**Ehrlicher "
+            "Status.** Der Configurator zeigte SignalRGB als laufend an, "
+            "auch wenn es geschlossen war, und behielt die letzte "
+            "Bildrate, wenn keine Farben mehr kamen. Beides ist behoben.\n\n"
+            "F\u00fcr den neuen Hinweistext die Wallpaper-Bundles neu "
+            "importieren; alles andere geht auch ohne."
+        ),
+    },
     "2.8.1": {
         "title_en": "What's new in v2.8.1",
         "title_de": "Was ist neu in v2.8.1",

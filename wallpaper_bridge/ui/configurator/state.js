@@ -284,15 +284,18 @@ setInterval(refreshTabLabels, 5000);
 //
 // Deliberately silent while healthy. A banner that is green 99 % of the
 // time teaches people to skip past the one place the red one appears.
+// Colours come from SignalRGB or from Glimmer. Glimmer needs no plugin
+// file. "blocked": it has stepped back for another RGB app, which then
+// has to be set up itself.
 const SETUP_STEPS = [
   {
     id: "plugin",
-    ok: (h) => h.plugin_present,
+    ok: (h) => h.plugin_present || (h.glimmer_running && h.glimmer_status !== "blocked"),
     fix: (h) => h.plugin_dir
       ? { label: t("setup.fix.plugin_folder"), href: null, dir: h.plugin_dir }
       : null,
   },
-  { id: "signalrgb", ok: (h) => h.signalrgb_running },
+  { id: "signalrgb", ok: (h) => h.signalrgb_running || h.glimmer_running },
   // The silent black screen. SignalRGB is running and the plugin is
   // installed, but the device was never placed on the canvas, so no
   // frames are sent and nothing anywhere says so.
@@ -305,7 +308,12 @@ const SETUP_STEPS = [
   // open. Pausing is the feature working, not a broken setup, and the
   // two steps below are the only ones whose signal a pause destroys:
   // the plugin file and the SignalRGB process are unaffected.
-  { id: "frames", ok: (h) => h.paused || h.fullscreen_anywhere || h.frames_arriving },
+  {
+    id: "frames",
+    ok: (h) => h.paused || h.fullscreen_anywhere || h.frames_arriving,
+    textKey: (h) => (h.glimmer_running && !h.signalrgb_running
+      ? "setup.step.frames_glimmer" : ""),
+  },
   // Per screen, because a total cannot say WHICH monitor is missing
   // its wallpaper.
   {
@@ -391,8 +399,9 @@ function renderSensorSourceNote(h) {
   if (!el || !h) return;
   const state = h.signalrgb_sensors_state || "idle";
   let cls = SENSOR_STATE_CLASS[state] || "is-idle";
-  // LibreHardwareMonitor alone is a working setup too.
-  if (cls !== "is-ok" && h.lhm_online) cls = "is-ok";
+  // LibreHardwareMonitor or Glimmer alone is a working setup too.
+  const nGlimmer = h.glimmer_sensors_count || 0;
+  if (cls !== "is-ok" && (h.lhm_online || nGlimmer)) cls = "is-ok";
   const mark = cls === "is-ok" ? "✓" : cls === "is-warn" ? "●" : "–";
   el.className = "ver-line " + cls;
   const lhm = h.lhm_online
@@ -408,6 +417,7 @@ function renderSensorSourceNote(h) {
   }
   el.innerHTML = '<span class="mark">' + mark + "</span>" +
     escapeHtml(sensorStateText(state, h.signalrgb_sensors_count, h.signalrgb_version) + modeTxt) +
+    (nGlimmer ? '<span class="sub sub-dim">' + escapeHtml(t("sensors.glimmer.online", { n: nGlimmer })) + "</span>" : "") +
     '<span class="sub sub-dim">' + escapeHtml(lhm) + "</span>";
 }
 (function wireSensorCheck() {
@@ -445,7 +455,8 @@ function renderSetupStatus(h) {
   const first = failed[0];
   const parts = [];
   parts.push("<h3>" + escapeHtml(t("setup.title")) + "</h3>");
-  parts.push("<div>" + escapeHtml(t("setup.step." + first.id)) + "</div>");
+  const textKey = first.textKey && first.textKey(h);
+  parts.push("<div>" + escapeHtml(textKey ? t(textKey) : t("setup.step." + first.id)) + "</div>");
 
   const fix = first.fix ? first.fix(h) : null;
   if (fix && fix.dir) {

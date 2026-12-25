@@ -29,6 +29,14 @@ SIGNALRGB_SENSOR_PAUSE_GRACE_S = 60.0
 _SIGNALRGB_APP_VER_RE = re.compile(r"[\\/]app-(\d+(?:\.\d+)+)[\\/]", re.I)
 
 
+def _is_signalrgb_process(name: str) -> bool:
+    """SignalRGB itself: not this bridge or its installer, whose names
+    contain it too, and not its service, which runs without the app."""
+    name = (name or "").lower()
+    return "signalrgb" in name and not name.startswith(
+        ("signalrgbbridge", "signalrgbwallpaper", "signalrgbservice"))
+
+
 def _signalrgb_process_info() -> tuple[bool, str]:
     """(running, version). Version comes from the install path
     (`...\\VortxEngine\\app-2.5.80\\...`) and is display-only: whether the
@@ -40,8 +48,7 @@ def _signalrgb_process_info() -> tuple[bool, str]:
     running, version = False, ""
     try:
         for p in psutil.process_iter(["name", "exe"]):
-            name = (p.info.get("name") or "").lower()
-            if "signalrgb" not in name:
+            if not _is_signalrgb_process(p.info.get("name")):
                 continue
             running = True
             m = _SIGNALRGB_APP_VER_RE.search(p.info.get("exe") or "")
@@ -790,7 +797,8 @@ def _resolve_auto_sensor(role: str, snap: dict) -> str:
     if not spec or not snap:
         return ""
     units, prefer = spec
-    paths = sorted(snap, key=lambda p: (0 if p.startswith("SignalRGB / ") else 1, p))
+    paths = sorted(snap, key=lambda p: (0 if p.startswith("SignalRGB / ") else
+                                        1 if p.startswith("Glimmer / ") else 2, p))
     for pat in prefer:
         rx = re.compile(pat, re.I)
         for p in paths:
@@ -803,22 +811,24 @@ def _resolve_auto_sensor(role: str, snap: dict) -> str:
 
 
 class SensorSources:
-    """LibreHardwareMonitor and SignalRGB behind one interface.
+    """LibreHardwareMonitor, SignalRGB and Glimmer behind one interface.
 
     v2.6.0. Wired in where HwMonPoller used to be (the broadcaster's
     /hwmon/sensors provider and SysStatsPoller's `hwmon` merge), so the
     wallpaper page, the hardware-sensor widget and the Configurator's
     picker see one list and need no second code path. SignalRGB paths
-    carry a "SignalRGB / " prefix, so the two sources cannot collide.
+    carry a "SignalRGB / " prefix and Glimmer's "Glimmer / ", so the
+    sources cannot collide.
 
     The legacy status fields keep their LHM meaning -- the picker's
     placeholder text was written against them -- and per-source detail
     is added under `sources`.
     """
 
-    def __init__(self, lhm=None, signalrgb=None):
+    def __init__(self, lhm=None, signalrgb=None, glimmer=None):
         self.lhm = lhm
         self.signalrgb = signalrgb
+        self.glimmer = glimmer
 
     def get_snapshot(self) -> dict:
         out = {}
@@ -826,6 +836,8 @@ class SensorSources:
             out.update(self.lhm.get_snapshot())
         if self.signalrgb is not None:
             out.update(self.signalrgb.get_snapshot())
+        if self.glimmer is not None:
+            out.update(self.glimmer.get_snapshot())
         return out
 
     def get_status(self) -> dict:
@@ -833,13 +845,18 @@ class SensorSources:
             {"online": False, "sensorCount": 0, "lastError": "", "lastPayloadBytes": 0}
         sig = self.signalrgb.get_status() if self.signalrgb is not None else \
             {"state": "idle", "online": False, "sensorCount": 0}
+        gl = self.glimmer.get_status() if self.glimmer is not None else \
+            {"online": False, "sensorCount": 0}
         status = dict(lhm)
-        status["online"] = bool(lhm.get("online") or sig.get("online"))
+        status["online"] = bool(lhm.get("online") or sig.get("online") or gl.get("online"))
         status["sensorCount"] = int(lhm.get("sensorCount") or 0) + \
-                                int(sig.get("sensorCount") or 0)
-        status["sources"] = {"lhm": lhm, "signalrgb": sig}
+                                int(sig.get("sensorCount") or 0) + \
+                                int(gl.get("sensorCount") or 0)
+        status["sources"] = {"lhm": lhm, "signalrgb": sig, "glimmer": gl}
         return status
 
     def probe_if_stale(self) -> None:
+        if self.glimmer is not None:
+            self.glimmer.probe_if_stale()
         if self.signalrgb is not None:
             self.signalrgb.probe_if_stale()

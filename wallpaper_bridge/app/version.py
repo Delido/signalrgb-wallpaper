@@ -8,7 +8,7 @@ from this file by regex: keep both as plain top-level string assignments."""
 # ============================================================================
 
 APP_NAME    = "SignalRGB Wallpaper Bridge"
-APP_VERSION = "2.8.1"
+APP_VERSION = "2.9.0-beta.1"
 
 # v1.5.0-beta: the wallpaper-bundle code (wallpaper/index.html + its
 # adjacent assets) is versioned INDEPENDENTLY of APP_VERSION. The
@@ -31,7 +31,7 @@ APP_VERSION = "2.8.1"
 # code (the Matrix-render-pipeline rewrite + glass-tile / pause-GPU
 # fixes from the v1.2.7..13 beta line, cut as 1.3.0). v1.4 + v1.5
 # are bridge-only.
-WALLPAPER_VERSION = "2.5.1"
+WALLPAPER_VERSION = "2.5.2"
 
 # v2.5.0: the oldest wallpaper bundle this bridge still considers
 # fully functional.
