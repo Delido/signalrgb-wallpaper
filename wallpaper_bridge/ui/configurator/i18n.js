@@ -99,6 +99,7 @@ const TRANSLATIONS = {
   "sources.type.openrgb":       { en: "OpenRGB",           de: "OpenRGB" },
   "sources.type.sacn":          { en: "sACN / E1.31",      de: "sACN / E1.31" },
   "sources.type.openrgb_sdk":   { en: "OpenRGB SDK",       de: "OpenRGB SDK" },
+  "sources.type.glimmer":       { en: "Glimmer",           de: "Glimmer" },
   // v1.6.2-beta: OpenRGB-SDK *server* labels.
   "openrgb_sdk.header":         { en: "OpenRGB SDK server (beta)",
                                   de: "OpenRGB-SDK-Server (Beta)" },

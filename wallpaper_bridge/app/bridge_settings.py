@@ -13,7 +13,7 @@ from typing import Callable
 
 from .schema import N_SCREENS
 
-SOURCE_TYPES = ("signalrgb", "openrgb", "sacn", "openrgb-sdk")
+SOURCE_TYPES = ("signalrgb", "openrgb", "sacn", "openrgb-sdk", "glimmer")
 
 
 def _port(raw, default: int) -> int:
@@ -118,6 +118,7 @@ def _sources(value, prev):
                 entry = {"type": "signalrgb"}
         elif kind == "sacn":
             entry["universe"] = _universe(raw.get("universe"), 1)
+        # glimmer has nothing to set either.
         # openrgb-sdk has nothing per screen; the server is configured
         # once, under openrgbSdkServer.
         out[str(n)] = entry

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import struct
 
+from .bridge_settings import SOURCE_TYPES
 from .broadcaster import Broadcaster
 from .schema import N_SCREENS
 
@@ -121,7 +122,7 @@ class UdpReceiver(asyncio.DatagramProtocol):
             if self.count == 1 or self.count % 30000 == 0:
                 print(f"[udp] {self.count} single-packet frames "
                       f"(last: screen={screen}, {len(data)} bytes)")
-            self.source_mgr.emit(screen, data, "signalrgb")
+            self.source_mgr.emit_udp(screen, data)
             return
         if magic1 == 0x43:           # 'C' — chunked frame
             # _bump_fps fires once per assembled frame inside
@@ -210,7 +211,7 @@ class UdpReceiver(asyncio.DatagramProtocol):
             if self.count == 1 or self.count % 30000 == 0:
                 print(f"[udp] {self.count} chunked frames assembled "
                       f"(last: screen={screen}, {w}x{h}, {chunk_count} chunks)")
-            self.source_mgr.emit(screen, bytes(frame), "signalrgb")
+            self.source_mgr.emit_udp(screen, bytes(frame))
 
     def _evict_stale(self, now: float, exclude: tuple[int, int] | None = None):
         for k, p in list(self.partials.items()):
@@ -257,9 +258,7 @@ class SourceManager:
             sources = self.bridge.config.get("sources") or {}
             src = sources.get(str(screen)) or {}
             t = src.get("type")
-            # v1.6.2-beta: "openrgb-sdk" added — the SDK-server-driven
-            # source where OpenRGB GUI effects feed into the wallpaper.
-            if t in ("signalrgb", "openrgb", "sacn", "openrgb-sdk"):
+            if t in SOURCE_TYPES:
                 return t
         except Exception:
             pass
@@ -274,6 +273,18 @@ class SourceManager:
             return {}
 
     # ── emit (called by the various sources) ───────────────────────────
+
+    def emit_udp(self, screen: int, payload: bytes) -> None:
+        """A frame from the UDP port. The SignalRGB plugin and Glimmer
+        send the same format. A screen set to "signalrgb" shows whatever
+        arrives; one set to "glimmer" only what Glimmer sends."""
+        if self.configured_source(screen) == "glimmer":
+            gl = getattr(self.bridge, "glimmer", None)
+            if gl is None or not gl.is_sending():
+                return
+            self.emit(screen, payload, "glimmer")
+        else:
+            self.emit(screen, payload, "signalrgb")
 
     def emit(self, screen: int, payload: bytes, source: str) -> None:
         """Loop-thread variant. Caller is on the asyncio thread (used

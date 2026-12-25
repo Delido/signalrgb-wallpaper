@@ -504,7 +504,8 @@ async function refreshSetupStatus() {
     const h = await r.json();
     _lastHealth = h;
     // Isolated: a dashboard error must never hold back the setup banner.
-    try { renderStatusChips(); renderHomeDashboard(); } catch (e) { console.warn("[home]", e); }
+    try { renderStatusChips(); renderHomeDashboard();
+      document.dispatchEvent(new Event("bridge-health")); } catch (e) { console.warn("[home]", e); }
     const broken = h && h.available !== false
       && SETUP_STEPS.some((st) => !st.ok(h));
     if (broken) {

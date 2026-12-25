@@ -783,12 +783,26 @@ function renderSystemSection() {
     sendCmd({ type: "bridge-setting-update", key: "sources", value: next });
   }
 
+  // An extra tool, so it is offered only where it exists: while it runs,
+  // or on a screen that already uses it.
+  function _offerGlimmer(current) {
+    return current === "glimmer" || !!(_lastHealth && _lastHealth.glimmer_running);
+  }
+  let _glimmerOffered = false;
+  document.addEventListener("bridge-health", () => {
+    if (_offerGlimmer() === _glimmerOffered) return;
+    // Rebuilding would close a list the user has open; next poll then.
+    const wrap = document.getElementById("sources-list");
+    if (wrap && !wrap.contains(document.activeElement)) _renderSourcesList();
+  });
+
   function _renderSourcesList() {
     const wrap = document.getElementById("sources-list");
     if (!wrap) return;
     const sc = Math.max(1, screenCount || 1);   // v2.4.4-beta.20: was settings.screenCount, which never exists
     const sources = (bridgeState && bridgeState.sources) || {};
     wrap.innerHTML = "";
+    _glimmerOffered = _offerGlimmer();
     for (let n = 0; n < sc; n++) {
       const cur = sources[String(n)] || { type: "signalrgb" };
       const row = document.createElement("div");
@@ -807,6 +821,7 @@ function renderSystemSection() {
         // v1.6.2-beta: SDK-server-driven source. No per-screen extras
         // — the server's listen port is configured globally above.
         ["openrgb-sdk", t("sources.type.openrgb_sdk") || "OpenRGB SDK"],
+        ...(_offerGlimmer(cur.type) ? [["glimmer", t("sources.type.glimmer")]] : []),
       ]) {
         const o = document.createElement("option");
         o.value = opt[0]; o.textContent = opt[1];

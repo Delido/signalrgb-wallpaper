@@ -77,6 +77,37 @@ R.eq("pump", SS._resolve_auto_sensor("pump", snap), "Glimmer / Pump")
 snap["SignalRGB / GPU / GPU Temperature"] = {"value": 1, "unit": "°C"}
 R.eq("SignalRGB stays first", SS._resolve_auto_sensor("gpu-temp", snap), "SignalRGB / GPU / GPU Temperature")
 
+emit("\na source of its own")
+
+
+class Bridge:
+    config = {"sources": {"0": {"type": "signalrgb"}, "1": {"type": "glimmer"}}}
+    glimmer = GlimmerPoller()
+
+
+from app.bridge_settings import _sources  # noqa: E402
+from app.sources import SourceManager  # noqa: E402
+
+R.eq("the setting is stored", _sources({"1": {"type": "glimmer"}}, None)["1"], {"type": "glimmer"})
+mgr, sent = SourceManager(Bridge, None), []
+real_emit = mgr.emit
+mgr.emit = lambda s, p, src: sent.append(s) if mgr.configured_source(s) == src else None
+
+
+def shown():
+    sent.clear(); mgr.emit_udp(0, b""); mgr.emit_udp(1, b"")
+    return list(sent)
+
+
+R.eq("Glimmer unknown: only the SignalRGB screen", shown(), [0])
+R.check("...and it is looked for at once", Bridge.glimmer._wake.is_set())
+Bridge.glimmer._info = {**info, "status": "blocked"}
+R.eq("Glimmer stepped back for SignalRGB: same", shown(), [0])
+Bridge.glimmer._info = info
+R.eq("Glimmer sends: both", shown(), [0, 1])
+Bridge.config = {"sources": {"0": {"type": "sacn"}, "1": {"type": "openrgb"}}}
+R.eq("screens on another source stay untouched", shown(), [])
+
 emit("\npoller")
 reply = {"code": 200, "body": json.dumps(GOOD).encode()}
 

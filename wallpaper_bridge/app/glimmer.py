@@ -57,16 +57,33 @@ class GlimmerPoller:
         # Replaced as a whole, never edited: readers need no lock.
         self._info: dict | None = None
         self._stop = threading.Event()
+        self._wake = threading.Event()
 
     def start(self):
         threading.Thread(target=self._run, name="glimmer", daemon=True).start()
 
     def stop(self):
         self._stop.set()
+        self._wake.set()
 
     def _run(self):
         while not self._stop.is_set():
-            self._stop.wait(self.poll())
+            delay = self.poll()
+            # At most one question a second, however often we are woken.
+            if self._stop.wait(1.0):
+                return
+            self._wake.wait(max(0.0, delay - 1.0))
+            self._wake.clear()
+
+    def is_sending(self) -> bool:
+        """For every frame of a screen set to Glimmer, so only a look at
+        the last answer. "No" is checked again at once: frames are
+        arriving, so Glimmer may have started since."""
+        info = self._info
+        if info is not None and info["status"] == "on":
+            return True
+        self._wake.set()
+        return False
 
     def _fetch(self) -> dict | None:
         conn = http.client.HTTPConnection(HOST, self._port, timeout=self.TIMEOUT_S)

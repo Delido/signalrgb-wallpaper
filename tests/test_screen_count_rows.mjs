@@ -81,8 +81,10 @@ check("applyScreenCount is called from the settings push",
 // --- run the renderer --------------------------------------------------
 const body = (src.match(/function _renderSourcesList\(\)\s*\{[\s\S]*?\n  \}/) || [])[0];
 check("_renderSourcesList extracted", !!body);
+const offer = (src.match(/function _offerGlimmer\(current\)\s*\{[\s\S]*?\n  \}/) || [])[0];
+check("_offerGlimmer extracted", !!offer);
 
-function renderRows(globalCount, settingsObj) {
+function renderRows(globalCount, settingsObj, health = null, sources = {}, options = []) {
   const rows = [];
   const stubEl = () => ({
     className: "", style: { cssText: "" }, id: "",
@@ -93,16 +95,17 @@ function renderRows(globalCount, settingsObj) {
   const ctx = {
     document: {
       getElementById: (id) => (id === "sources-list" ? wrap : null),
-      createElement: () => stubEl(),
+      createElement: (tag) => { const el = stubEl(); if (tag === "option") options.push(el); return el; },
     },
     screenCount: globalCount,
     settings: settingsObj,
-    bridgeState: { sources: {} },
+    bridgeState: { sources },
+    _lastHealth: health, _glimmerOffered: false,
     t: (k) => k,
     console: { log() {}, warn() {}, error() {} },
     _pushSources() {},
   };
-  vm.runInNewContext(body + "\n_renderSourcesList();", ctx, { timeout: 5000 });
+  vm.runInNewContext(offer + "\n" + body + "\n_renderSourcesList();", ctx, { timeout: 5000 });
   return rows.length;
 }
 
@@ -119,6 +122,17 @@ if (body) {
         `got ${renderRows(3, { screenCount: 1 })}`);
   // Guard the lower bound: 0 or undefined must still render one row
   // rather than an empty list.
+  // An extra tool: listed only where it runs or is already chosen.
+  const listed = (health, sources) => {
+    const o = []; renderRows(1, {}, health, sources, o);
+    return o.map((x) => x.value).join(",");
+  };
+  const STD = "signalrgb,openrgb,sacn,openrgb-sdk";
+  check("without Glimmer the list does not name it",
+        listed(null) === STD && listed({ glimmer_running: false }) === STD);
+  check("it is the last entry while it runs", listed({ glimmer_running: true }) === STD + ",glimmer");
+  check("a screen that uses it keeps the entry",
+        listed({ glimmer_running: false }, { 0: { type: "glimmer" } }) === STD + ",glimmer");
   check("a zero count still renders one row", renderRows(0, {}) === 1);
 }
 

@@ -7,6 +7,7 @@ import os
 import secrets
 from pathlib import Path
 
+from .bridge_settings import SOURCE_TYPES
 from .schema import CONFIG_VERSION, N_SCREENS, PRESET_SLOTS, default_screen
 
 
@@ -277,7 +278,7 @@ def load_config() -> dict:
         if not isinstance(src, dict):
             cfg["sources"][str(n)] = src = {}
         src.setdefault("type", "signalrgb")
-        if src["type"] not in ("signalrgb", "openrgb", "sacn", "openrgb-sdk"):
+        if src["type"] not in SOURCE_TYPES:
             src["type"] = "signalrgb"
         # Per-type defaults — kept in the same dict so the Configurator
         # can read every field whether the source is currently active
