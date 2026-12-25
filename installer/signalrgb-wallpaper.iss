@@ -111,11 +111,12 @@ Name: "installwallpaperengine"; \
   GroupDescription: "Wallpaper host:"; Flags: checkedonce
 ; ── Additional setup
 ; installplugin lives at the TOP of the group on purpose: it's the
-; piece that lets SignalRGB actually talk to the bridge. Keep
-; checkedonce (default on for first installs) AND say who needs it, so
-; SignalRGB users don't casually uncheck it. Glimmer works without.
+; piece that lets SignalRGB actually talk to the bridge. Without it
+; the whole product does nothing — no glow, no live colours. Keep
+; checkedonce (default on for first installs) AND mention "required"
+; in the description so users don't casually uncheck it.
 Name: "installplugin"; \
-  Description: "Install the SignalRGB Desktop Wallpaper plugin (needed for SignalRGB, not for Glimmer)"; \
+  Description: "Install the SignalRGB Desktop Wallpaper plugin (required — SignalRGB drives the bridge through this)"; \
   GroupDescription: "Additional setup:"; Flags: checkedonce
 Name: "autostart"; \
   Description: "Start the bridge automatically on logon"; \

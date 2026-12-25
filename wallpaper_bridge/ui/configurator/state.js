@@ -284,8 +284,8 @@ setInterval(refreshTabLabels, 5000);
 //
 // Deliberately silent while healthy. A banner that is green 99 % of the
 // time teaches people to skip past the one place the red one appears.
-// Colours come from SignalRGB or from Glimmer. Glimmer needs no plugin
-// file. "blocked": it has stepped back for another RGB app, which then
+// Colours come from SignalRGB. If Glimmer is found running, it counts
+// too and needs no plugin file; it is never suggested to anyone. "blocked": it has stepped back for another RGB app, which then
 // has to be set up itself.
 const SETUP_STEPS = [
   {

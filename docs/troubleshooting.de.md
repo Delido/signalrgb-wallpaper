@@ -398,8 +398,6 @@ es sofort:
 | *unter Settings → Monitoring einschalten* | In SignalRGB: Settings → Monitoring → an |
 | *SignalRGB läuft nicht* | SignalRGB starten |
 
-Die Sensoren von Glimmer erscheinen von selbst, solange es läuft.
-
 LibreHardwareMonitor funktioniert weiterhin als zweite Quelle, etwa mit
 einer älteren SignalRGB-Version.
 

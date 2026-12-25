@@ -30,8 +30,8 @@ const TRANSLATIONS = {
       + "lass die Option „SignalRGB-Plugin“ angehakt — ohne sie kann SignalRGB nicht mit "
       + "dem Wallpaper sprechen." },
   "setup.step.signalrgb":   {
-    en: "Neither SignalRGB nor Glimmer is running. Start one of them — the wallpaper gets its colours from there.",
-    de: "Weder SignalRGB noch Glimmer läuft. Starte eins davon — das Wallpaper bekommt seine Farben von dort." },
+    en: "SignalRGB isn't running. Start it — the wallpaper gets its colours from there.",
+    de: "SignalRGB läuft nicht. Starte es — das Wallpaper bekommt seine Farben von dort." },
   "setup.step.frames":      {
     en: "SignalRGB is running but isn't sending anything. Open SignalRGB, go to Devices, "
       + "and drag \"Desktop Wallpaper\" onto the layout. Until it sits on the canvas it "
@@ -93,9 +93,9 @@ const TRANSLATIONS = {
   // v1.5.0-beta: per-screen colour-source picker labels.
   "sources.header":             { en: "Colour source per screen (beta)",
                                   de: "Farbquelle pro Bildschirm (Beta)" },
-  "sources.hint":               { en: "Picks where each screen's live glow colour comes from. SignalRGB / Glimmer is the default — the wallpaper follows the effect running there. Switch a screen to OpenRGB to mirror the current LEDs of an OpenRGB device, or to sACN to listen for an incoming E1.31 universe.",
-                                  de: "Wählt für jeden Bildschirm, woher die Glow-Farbe kommt. SignalRGB / Glimmer ist Standard — das Wallpaper folgt dem Effekt, der dort läuft. Auf OpenRGB stellen, um die aktuellen LEDs eines OpenRGB-Geräts zu spiegeln, oder auf sACN, um ein eingehendes E1.31-Universe zu empfangen." },
-  "sources.type.signalrgb":     { en: "SignalRGB / Glimmer", de: "SignalRGB / Glimmer" },
+  "sources.hint":               { en: "Picks where each screen's live glow colour comes from. SignalRGB is the default — the wallpaper follows whatever effect SignalRGB is running. Switch a screen to OpenRGB to mirror the current LEDs of an OpenRGB device, or to sACN to listen for an incoming E1.31 universe.",
+                                  de: "Wählt für jeden Bildschirm, woher die Glow-Farbe kommt. SignalRGB ist Standard — das Wallpaper folgt dem laufenden SignalRGB-Effekt. Auf OpenRGB stellen, um die aktuellen LEDs eines OpenRGB-Geräts zu spiegeln, oder auf sACN, um ein eingehendes E1.31-Universe zu empfangen." },
+  "sources.type.signalrgb":     { en: "SignalRGB",         de: "SignalRGB" },
   "sources.type.openrgb":       { en: "OpenRGB",           de: "OpenRGB" },
   "sources.type.sacn":          { en: "sACN / E1.31",      de: "sACN / E1.31" },
   "sources.type.openrgb_sdk":   { en: "OpenRGB SDK",       de: "OpenRGB SDK" },

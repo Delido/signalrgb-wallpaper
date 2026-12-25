@@ -219,7 +219,8 @@ class SystemStatusDialog:
              tr("status.btn.open_plugins"),
              open_plugin_dir),
             (status["signalrgb_running"] or glimmer,
-             tr("status.signalrgb"),
+             tr("status.glimmer" if glimmer and not status["signalrgb_running"]
+                else "status.signalrgb"),
              tr("status.btn.get_signalrgb"),
              open_signalrgb_dl),
             (True,

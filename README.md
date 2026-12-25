@@ -163,11 +163,9 @@ examples.
 ## Requirements
 
 - **Windows 10 or 11**
-- **A colour source** — one of:
-  - **[SignalRGB](https://www.signalrgb.com/)** installed and able to
-    drive your hardware (open it once, pick any effect; if no LEDs light
-    up, fix that first)
-  - **Glimmer** — detected automatically, needs no plugin file
+- **[SignalRGB](https://www.signalrgb.com/)** installed and able to
+  drive your hardware (open it once, pick any effect; if no LEDs light
+  up, fix that first)
 - **A wallpaper host** — at least one:
   - **[Lively Wallpaper](https://www.rocksdanister.com/lively/)** —
     free, recommended (GitHub-installer build preferred; MSIX build

@@ -376,8 +376,6 @@ line says which case you are in; **Check** tests it right away:
 | *switch on Settings → Monitoring* | In SignalRGB: Settings → Monitoring → on |
 | *SignalRGB is not running* | Start SignalRGB |
 
-Glimmer's sensors appear on their own while it runs.
-
 LibreHardwareMonitor still works as a second source if you prefer it or
 run an older SignalRGB.
 

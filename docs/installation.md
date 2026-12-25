@@ -10,8 +10,7 @@ Confirm these are working before you start:
 1. **SignalRGB** — [signalrgb.com](https://www.signalrgb.com/). Open it
    once and pick any effect; if no LEDs light up, fix that first. This
    project rides on top of SignalRGB's effect canvas, so SignalRGB has
-   to be functional in the first place. **Glimmer** works instead of
-   SignalRGB: it is detected automatically and needs no plugin file.
+   to be functional in the first place.
 2. **A wallpaper host** — pick at least one (the installer asks):
    - **Lively Wallpaper** (free, recommended) —
      [rocksdanister.com/lively](https://www.rocksdanister.com/lively/).
@@ -91,11 +90,12 @@ auto-copy when Steam is detected):
 
 **Additional setup:**
 
-- ☑ **Install the SignalRGB Desktop Wallpaper plugin** *(needed for SignalRGB)*
+- ☑ **Install the SignalRGB Desktop Wallpaper plugin** *(required)*
   — drops `SignalRGB_Desktop_Wallpaper.js` + `.qml` into your
   `Documents\WhirlwindFX\Plugins\` folder. Without this, SignalRGB
-  has no way to send colours to the bridge. Only uncheck it if you use
-  Glimmer or maintain the plugin file by hand.
+  has no way to send colours to the bridge and the whole product
+  does nothing. Only uncheck if you're maintaining the plugin file
+  by hand (devs only).
 - ☑ **Start the bridge automatically on logon** — adds an HKCU
   `Run` registry entry. Standard per-user autostart, no service.
 - ☑ **Open the Configurator in the browser when done** — pops the
