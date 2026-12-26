@@ -6,13 +6,18 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [2.9.0-beta.1] - 2026-12-25
+## [2.9.0-beta.1] - 2026-12-26
 
 ### Fixed
 
 - `signalrgb_running` was always true: the check matched `SignalRGBBridge.exe` itself and `SignalRgbService.exe`.
 - The measured frame rate stayed on its last value after the sender stopped, so `frames_arriving` stayed true. It now drops to 0 after 3 s.
 - The status chip said "paused · fullscreen" while frames were arriving.
+
+### Compatibility
+
+- Wallpaper bundles from 2.4.0 on keep working; the bundle stays at 2.5.1. Settings are kept, and SignalRGB remains the default colour source.
+- Local tools that send the SignalRGB plugin's UDP format are accepted as before.
 
 ## [2.8.1] - 2026-12-24
 

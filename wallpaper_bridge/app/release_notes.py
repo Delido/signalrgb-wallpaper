@@ -27,14 +27,24 @@ RELEASE_NOTES = {
             "**Honest status.** The Configurator showed SignalRGB as "
             "running even when it was closed, and kept showing the last "
             "frame rate after the colours had stopped. Both are fixed.\n\n"
-            "The wallpaper itself is unchanged; no re-import needed."
+            "**Compatibility.** Your settings are kept, and wallpaper "
+            "bundles from version 2.4.0 on keep working; no re-import "
+            "needed. SignalRGB stays the default colour source. The "
+            "bridge also accepts colours from compatible local tools that "
+            "use the format of the SignalRGB plugin.\n\nThis is a beta. The "
+            "latest stable version is 2.8.1."
         ),
         "body_de": (
             "**Ehrlicher Status.** Der Configurator zeigte SignalRGB als "
             "laufend an, auch wenn es geschlossen war, und behielt die "
             "letzte Bildrate, wenn keine Farben mehr kamen. Beides ist "
-            "behoben.\n\nDas Wallpaper selbst ist unver\u00e4ndert, ein "
-            "Neu-Import ist nicht n\u00f6tig."
+            "behoben.\n\n**Kompatibilit\u00e4t.** Deine Einstellungen bleiben "
+            "erhalten, und Wallpaper-Bundles ab Version 2.4.0 laufen "
+            "weiter; ein Neu-Import ist nicht n\u00f6tig. SignalRGB bleibt die "
+            "Standard-Farbquelle. Die Bridge nimmt auch Farben von "
+            "kompatiblen lokalen Programmen an, die das Format des "
+            "SignalRGB-Plugins verwenden.\n\nDas ist eine Beta. Die letzte "
+            "stabile Version ist 2.8.1."
         ),
     },
     "2.8.1": {
